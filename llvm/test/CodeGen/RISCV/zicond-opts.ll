@@ -625,3 +625,47 @@ define i32 @and_icmp_ne_non_zero(i64 %x, i64 %y) {
   %6 = zext i1 %5 to i32
   ret i32 %6
 }
+
+; (select cond, 32767, 0) -> (srl (neg cond), XLEN - 15)
+define i64 @select_mask_zero(i1 zeroext %cond) {
+; RV32ZICOND-LABEL: select_mask_zero:
+; RV32ZICOND:       # %bb.0:
+; RV32ZICOND-NEXT:    lui a1, 8
+; RV32ZICOND-NEXT:    addi a1, a1, -1
+; RV32ZICOND-NEXT:    czero.eqz a0, a1, a0
+; RV32ZICOND-NEXT:    li a1, 0
+; RV32ZICOND-NEXT:    ret
+;
+; RV64ZICOND-LABEL: select_mask_zero:
+; RV64ZICOND:       # %bb.0:
+; RV64ZICOND-NEXT:    lui a1, 8
+; RV64ZICOND-NEXT:    addi a1, a1, -1
+; RV64ZICOND-NEXT:    czero.eqz a0, a1, a0
+; RV64ZICOND-NEXT:    ret
+  %4 = select i1 %cond, i64 32767, i64 0
+  ret i64 %4
+}
+
+; (select cond, 32767, t) -> (or (srl (neg cond), XLEN - 15), (czero_nez t, cond))
+define i64 @select_mask_reg(i64 %t, i1 zeroext %cond) {
+; RV32ZICOND-LABEL: select_mask_reg:
+; RV32ZICOND:       # %bb.0:
+; RV32ZICOND-NEXT:    lui a3, 8
+; RV32ZICOND-NEXT:    addi a3, a3, -1
+; RV32ZICOND-NEXT:    czero.nez a0, a0, a2
+; RV32ZICOND-NEXT:    czero.eqz a3, a3, a2
+; RV32ZICOND-NEXT:    or a0, a3, a0
+; RV32ZICOND-NEXT:    czero.nez a1, a1, a2
+; RV32ZICOND-NEXT:    ret
+;
+; RV64ZICOND-LABEL: select_mask_reg:
+; RV64ZICOND:       # %bb.0:
+; RV64ZICOND-NEXT:    lui a2, 8
+; RV64ZICOND-NEXT:    addi a2, a2, -1
+; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
+; RV64ZICOND-NEXT:    czero.eqz a1, a2, a1
+; RV64ZICOND-NEXT:    or a0, a1, a0
+; RV64ZICOND-NEXT:    ret
+  %4 = select i1 %cond, i64 32767, i64 %t
+  ret i64 %4
+}
