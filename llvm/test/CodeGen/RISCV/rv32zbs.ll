@@ -75,15 +75,14 @@ define i64 @bclr_i64(i64 %a, i64 %b) nounwind {
 ; RV32I-LABEL: bclr_i64:
 ; RV32I:       # %bb.0:
 ; RV32I-NEXT:    andi a3, a2, 63
-; RV32I-NEXT:    addi a4, a3, -32
-; RV32I-NEXT:    li a5, 1
-; RV32I-NEXT:    srli a4, a4, 31
-; RV32I-NEXT:    sll a2, a5, a2
-; RV32I-NEXT:    neg a6, a4
-; RV32I-NEXT:    sll a3, a5, a3
-; RV32I-NEXT:    addi a4, a4, -1
+; RV32I-NEXT:    li a4, 1
+; RV32I-NEXT:    slti a5, a3, 32
+; RV32I-NEXT:    sll a2, a4, a2
+; RV32I-NEXT:    neg a6, a5
+; RV32I-NEXT:    sll a3, a4, a3
+; RV32I-NEXT:    addi a5, a5, -1
 ; RV32I-NEXT:    and a2, a6, a2
-; RV32I-NEXT:    and a3, a4, a3
+; RV32I-NEXT:    and a3, a5, a3
 ; RV32I-NEXT:    not a2, a2
 ; RV32I-NEXT:    not a3, a3
 ; RV32I-NEXT:    and a0, a2, a0
@@ -93,8 +92,7 @@ define i64 @bclr_i64(i64 %a, i64 %b) nounwind {
 ; RV32ZBSNOZBB-LABEL: bclr_i64:
 ; RV32ZBSNOZBB:       # %bb.0:
 ; RV32ZBSNOZBB-NEXT:    andi a3, a2, 63
-; RV32ZBSNOZBB-NEXT:    addi a4, a3, -32
-; RV32ZBSNOZBB-NEXT:    srli a4, a4, 31
+; RV32ZBSNOZBB-NEXT:    slti a4, a3, 32
 ; RV32ZBSNOZBB-NEXT:    bset a2, zero, a2
 ; RV32ZBSNOZBB-NEXT:    neg a5, a4
 ; RV32ZBSNOZBB-NEXT:    bset a3, zero, a3
@@ -110,8 +108,7 @@ define i64 @bclr_i64(i64 %a, i64 %b) nounwind {
 ; RV32ZBSZBB-LABEL: bclr_i64:
 ; RV32ZBSZBB:       # %bb.0:
 ; RV32ZBSZBB-NEXT:    andi a3, a2, 63
-; RV32ZBSZBB-NEXT:    addi a4, a3, -32
-; RV32ZBSZBB-NEXT:    srli a4, a4, 31
+; RV32ZBSZBB-NEXT:    slti a4, a3, 32
 ; RV32ZBSZBB-NEXT:    bset a3, zero, a3
 ; RV32ZBSZBB-NEXT:    addi a5, a4, -1
 ; RV32ZBSZBB-NEXT:    neg a4, a4

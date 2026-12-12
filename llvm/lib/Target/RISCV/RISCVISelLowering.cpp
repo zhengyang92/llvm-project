@@ -22102,6 +22102,21 @@ static SDValue performSETCCCombine(SDNode *N,
           canonicalizeMaskForVLPredicate(VT, N0, N1, Cond, dl, DAG, DCI))
     return V;
 
+  // (setlt (add X, C1), C2) -> (setlt X, C2 - C1) if the add cannot overflow.
+  // Only after legalization, when the setcc is used as a value, not a branch.
+  if (DCI.isAfterLegalizeDAG() && Cond == ISD::SETLT &&
+      N0.getOpcode() == ISD::ADD && isa<ConstantSDNode>(N1) &&
+      isa<ConstantSDNode>(N0.getOperand(1))) {
+    SDValue X = N0.getOperand(0);
+    bool Overflow;
+    APInt NewC =
+        N1->getAsAPIntVal().ssub_ov(N0.getConstantOperandAPInt(1), Overflow);
+    if (!Overflow && NewC.isSignedIntN(12) &&
+        (N0->getFlags().hasNoSignedWrap() ||
+         DAG.willNotOverflowAdd(/*IsSigned=*/true, X, N0.getOperand(1))))
+      return DAG.getSetCC(dl, VT, X, DAG.getConstant(NewC, dl, OpVT), Cond);
+  }
+
   // Looking for an equality compare.
   if (!isIntEqualitySetCC(Cond))
     return SDValue();
