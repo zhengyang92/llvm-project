@@ -11235,6 +11235,30 @@ SDValue RISCVTargetLowering::lowerRETURNADDR(SDValue Op,
   return DAG.getCopyFromReg(DAG.getEntryNode(), DL, Reg, XLenVT);
 }
 
+// Returns Shamt-XLEN and the condition Shamt < XLEN for a shift of a 2*XLEN
+// bit value by Shamt. Shamt-XLEN is only for use as a shift amount.
+static std::pair<SDValue, SDValue>
+getShiftPartsAmountAndCond(SDValue Shamt, const SDLoc &DL, SelectionDAG &DAG,
+                           const RISCVSubtarget &Subtarget) {
+  EVT VT = Shamt.getValueType();
+  unsigned XLen = Subtarget.getXLen();
+
+  // Zicond selects on a 0/1 value, so compare Shamt with XLEN. Nothing else
+  // needs Shamt-XLEN then, because a shift only reads the low bits of its
+  // amount.
+  if (Subtarget.hasStdExtZicond())
+    return {
+        DAG.getNode(ISD::AND, DL, VT, Shamt, DAG.getConstant(XLen - 1, DL, VT)),
+        DAG.getSetCC(DL, VT, Shamt, DAG.getConstant(XLen, DL, VT),
+                     ISD::SETULT)};
+
+  // Otherwise test the sign of Shamt-XLEN, which a branch can do directly.
+  SDValue ShamtMinusXLen = DAG.getNode(
+      ISD::ADD, DL, VT, Shamt, DAG.getSignedConstant(-(int)XLen, DL, VT));
+  return {ShamtMinusXLen, DAG.getSetCC(DL, VT, ShamtMinusXLen,
+                                       DAG.getConstant(0, DL, VT), ISD::SETLT)};
+}
+
 SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
                                                  SelectionDAG &DAG) const {
   SDLoc DL(Op);
@@ -11277,7 +11301,7 @@ SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
     return DAG.getMergeValues({LoRes, HiRes}, DL);
   }
 
-  // if Shamt-XLEN < 0: // Shamt < XLEN
+  // if Shamt < XLEN:
   //   Lo = Lo << Shamt
   //   Hi = (Hi << Shamt) | ((Lo >>u 1) >>u (XLEN-1 - Shamt))
   // else:
@@ -11286,9 +11310,9 @@ SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
 
   SDValue Zero = DAG.getConstant(0, DL, VT);
   SDValue One = DAG.getConstant(1, DL, VT);
-  SDValue MinusXLen = DAG.getSignedConstant(-(int)XLen, DL, VT);
   SDValue XLenMinus1 = DAG.getConstant(XLen - 1, DL, VT);
-  SDValue ShamtMinusXLen = DAG.getNode(ISD::ADD, DL, VT, Shamt, MinusXLen);
+  auto [ShamtMinusXLen, CC] =
+      getShiftPartsAmountAndCond(Shamt, DL, DAG, Subtarget);
   SDValue XLenMinus1Shamt = DAG.getNode(ISD::SUB, DL, VT, XLenMinus1, Shamt);
 
   SDValue LoTrue = DAG.getNode(ISD::SHL, DL, VT, Lo, Shamt);
@@ -11298,8 +11322,6 @@ SDValue RISCVTargetLowering::lowerShiftLeftParts(SDValue Op,
   SDValue ShiftLeftHi = DAG.getNode(ISD::SHL, DL, VT, Hi, Shamt);
   SDValue HiTrue = DAG.getNode(ISD::OR, DL, VT, ShiftLeftHi, ShiftRightLo);
   SDValue HiFalse = DAG.getNode(ISD::SHL, DL, VT, Lo, ShamtMinusXLen);
-
-  SDValue CC = DAG.getSetCC(DL, VT, ShamtMinusXLen, Zero, ISD::SETLT);
 
   Lo = DAG.getNode(ISD::SELECT, DL, VT, CC, LoTrue, Zero);
   Hi = DAG.getNode(ISD::SELECT, DL, VT, CC, HiTrue, HiFalse);
@@ -11374,7 +11396,7 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
   }
 
   // SRA expansion:
-  //   if Shamt-XLEN < 0: // Shamt < XLEN
+  //   if Shamt < XLEN:
   //     Lo = (Lo >>u Shamt) | ((Hi << 1) << (XLEN-1 - ShAmt))
   //     Hi = Hi >>s Shamt
   //   else:
@@ -11382,7 +11404,7 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
   //     Hi = Hi >>s (XLEN-1)
   //
   // SRL expansion:
-  //   if Shamt-XLEN < 0: // Shamt < XLEN
+  //   if Shamt < XLEN:
   //     Lo = (Lo >>u Shamt) | ((Hi << 1) << (XLEN-1 - ShAmt))
   //     Hi = Hi >>u Shamt
   //   else:
@@ -11393,9 +11415,9 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
 
   SDValue Zero = DAG.getConstant(0, DL, VT);
   SDValue One = DAG.getConstant(1, DL, VT);
-  SDValue MinusXLen = DAG.getSignedConstant(-(int)Subtarget.getXLen(), DL, VT);
   SDValue XLenMinus1 = DAG.getConstant(Subtarget.getXLen() - 1, DL, VT);
-  SDValue ShamtMinusXLen = DAG.getNode(ISD::ADD, DL, VT, Shamt, MinusXLen);
+  auto [ShamtMinusXLen, CC] =
+      getShiftPartsAmountAndCond(Shamt, DL, DAG, Subtarget);
   SDValue XLenMinus1Shamt = DAG.getNode(ISD::SUB, DL, VT, XLenMinus1, Shamt);
 
   SDValue ShiftRightLo = DAG.getNode(ISD::SRL, DL, VT, Lo, Shamt);
@@ -11407,8 +11429,6 @@ SDValue RISCVTargetLowering::lowerShiftRightParts(SDValue Op, SelectionDAG &DAG,
   SDValue LoFalse = DAG.getNode(ShiftRightOp, DL, VT, Hi, ShamtMinusXLen);
   SDValue HiFalse =
       IsSRA ? DAG.getNode(ISD::SRA, DL, VT, Hi, XLenMinus1) : Zero;
-
-  SDValue CC = DAG.getSetCC(DL, VT, ShamtMinusXLen, Zero, ISD::SETLT);
 
   Lo = DAG.getNode(ISD::SELECT, DL, VT, CC, LoTrue, LoFalse);
   Hi = DAG.getNode(ISD::SELECT, DL, VT, CC, HiTrue, HiFalse);
