@@ -10667,6 +10667,13 @@ static SDValue lowerSelectToBinOp(SDNode *N, SelectionDAG &DAG,
         SDValue Neg = DAG.getNegative(CondV, DL, VT);
         return DAG.getNode(ISD::AND, DL, VT, Neg, DAG.getFreeze(TrueV));
       }
+      // (select c, (1 << n) - 1, 0) -> -c >> (XLEN - n)
+      if (isa<ConstantSDNode>(TrueV) && TrueV->getAsAPIntVal().isMask()) {
+        SDValue Neg = DAG.getNegative(CondV, DL, VT);
+        unsigned ShAmount = TrueV->getAsAPIntVal().countl_zero();
+        return DAG.getNode(ISD::SRL, DL, VT, Neg,
+                           DAG.getShiftAmountConstant(ShAmount, VT, DL));
+      }
     }
   }
 
@@ -11036,12 +11043,13 @@ SDValue RISCVTargetLowering::lowerSELECT(SDValue Op, SelectionDAG &DAG) const {
             DAG.getNode(RISCVISD::CZERO_EQZ, DL, VT, FalseV, CondV));
       }
 
-      // (select c, t, f) -> (or (czero_eqz t, c), (czero_nez f, c))
-      return DAG.getNode(
-          ISD::OR, DL, VT,
-          DAG.getNode(RISCVISD::CZERO_EQZ, DL, VT, TrueV, CondV),
-          DAG.getNode(RISCVISD::CZERO_NEZ, DL, VT, FalseV, CondV),
-          SDNodeFlags::Disjoint);
+      // (select c, t, f) -> (or (select c, t, 0), (select c, 0, f))
+      // A select with zero is a czero, or a shift for some constants.
+      SDValue Zero = DAG.getConstant(0, DL, VT);
+      SDValue TrueOrZero = DAG.getSelect(DL, VT, CondV, TrueV, Zero);
+      SDValue FalseOrZero = DAG.getSelect(DL, VT, CondV, Zero, FalseV);
+      return DAG.getNode(ISD::OR, DL, VT, TrueOrZero, FalseOrZero,
+                         SDNodeFlags::Disjoint);
     }
   }
 

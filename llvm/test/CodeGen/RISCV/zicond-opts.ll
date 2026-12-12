@@ -412,24 +412,22 @@ define i64 @select_imm_reg_neg_2048(i64 %t, i1 %cond) {
   ret i64 %4
 }
 
-; (select cond, 2048, t) -> no transform
+; (select cond, 2048, t) -> (or (shl cond, 11), (czero_nez t, cond))
 define i64 @select_imm_reg_2048(i64 %t, i1 %cond) {
 ; RV32ZICOND-LABEL: select_imm_reg_2048:
 ; RV32ZICOND:       # %bb.0:
 ; RV32ZICOND-NEXT:    andi a2, a2, 1
-; RV32ZICOND-NEXT:    bseti a3, zero, 11
 ; RV32ZICOND-NEXT:    czero.nez a0, a0, a2
-; RV32ZICOND-NEXT:    czero.eqz a3, a3, a2
-; RV32ZICOND-NEXT:    or a0, a3, a0
+; RV32ZICOND-NEXT:    slli a3, a2, 11
 ; RV32ZICOND-NEXT:    czero.nez a1, a1, a2
+; RV32ZICOND-NEXT:    or a0, a3, a0
 ; RV32ZICOND-NEXT:    ret
 ;
 ; RV64ZICOND-LABEL: select_imm_reg_2048:
 ; RV64ZICOND:       # %bb.0:
 ; RV64ZICOND-NEXT:    andi a1, a1, 1
-; RV64ZICOND-NEXT:    bseti a2, zero, 11
 ; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
-; RV64ZICOND-NEXT:    czero.eqz a1, a2, a1
+; RV64ZICOND-NEXT:    slli a1, a1, 11
 ; RV64ZICOND-NEXT:    or a0, a1, a0
 ; RV64ZICOND-NEXT:    ret
   %4 = select i1 %cond, i64 2048, i64 %t
@@ -630,17 +628,15 @@ define i32 @and_icmp_ne_non_zero(i64 %x, i64 %y) {
 define i64 @select_mask_zero(i1 zeroext %cond) {
 ; RV32ZICOND-LABEL: select_mask_zero:
 ; RV32ZICOND:       # %bb.0:
-; RV32ZICOND-NEXT:    lui a1, 8
-; RV32ZICOND-NEXT:    addi a1, a1, -1
-; RV32ZICOND-NEXT:    czero.eqz a0, a1, a0
+; RV32ZICOND-NEXT:    neg a0, a0
+; RV32ZICOND-NEXT:    srli a0, a0, 17
 ; RV32ZICOND-NEXT:    li a1, 0
 ; RV32ZICOND-NEXT:    ret
 ;
 ; RV64ZICOND-LABEL: select_mask_zero:
 ; RV64ZICOND:       # %bb.0:
-; RV64ZICOND-NEXT:    lui a1, 8
-; RV64ZICOND-NEXT:    addi a1, a1, -1
-; RV64ZICOND-NEXT:    czero.eqz a0, a1, a0
+; RV64ZICOND-NEXT:    neg a0, a0
+; RV64ZICOND-NEXT:    srli a0, a0, 49
 ; RV64ZICOND-NEXT:    ret
   %4 = select i1 %cond, i64 32767, i64 0
   ret i64 %4
@@ -650,21 +646,19 @@ define i64 @select_mask_zero(i1 zeroext %cond) {
 define i64 @select_mask_reg(i64 %t, i1 zeroext %cond) {
 ; RV32ZICOND-LABEL: select_mask_reg:
 ; RV32ZICOND:       # %bb.0:
-; RV32ZICOND-NEXT:    lui a3, 8
-; RV32ZICOND-NEXT:    addi a3, a3, -1
+; RV32ZICOND-NEXT:    neg a3, a2
 ; RV32ZICOND-NEXT:    czero.nez a0, a0, a2
-; RV32ZICOND-NEXT:    czero.eqz a3, a3, a2
+; RV32ZICOND-NEXT:    srli a3, a3, 17
 ; RV32ZICOND-NEXT:    or a0, a3, a0
 ; RV32ZICOND-NEXT:    czero.nez a1, a1, a2
 ; RV32ZICOND-NEXT:    ret
 ;
 ; RV64ZICOND-LABEL: select_mask_reg:
 ; RV64ZICOND:       # %bb.0:
-; RV64ZICOND-NEXT:    lui a2, 8
-; RV64ZICOND-NEXT:    addi a2, a2, -1
+; RV64ZICOND-NEXT:    neg a2, a1
 ; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
-; RV64ZICOND-NEXT:    czero.eqz a1, a2, a1
-; RV64ZICOND-NEXT:    or a0, a1, a0
+; RV64ZICOND-NEXT:    srli a2, a2, 49
+; RV64ZICOND-NEXT:    or a0, a2, a0
 ; RV64ZICOND-NEXT:    ret
   %4 = select i1 %cond, i64 32767, i64 %t
   ret i64 %4
