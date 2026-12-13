@@ -9,9 +9,7 @@
 define i1 @eq(i32 %a, i32 %b) nounwind {
 ; CHECK-LABEL: eq:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    sext.w a1, a1
-; CHECK-NEXT:    sext.w a0, a0
-; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    subw a0, a0, a1
 ; CHECK-NEXT:    seqz a0, a0
 ; CHECK-NEXT:    ret
   %c = icmp eq i32 %a, %b
@@ -21,9 +19,7 @@ define i1 @eq(i32 %a, i32 %b) nounwind {
 define i1 @ne(i32 %a, i32 %b) nounwind {
 ; CHECK-LABEL: ne:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    sext.w a1, a1
-; CHECK-NEXT:    sext.w a0, a0
-; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    subw a0, a0, a1
 ; CHECK-NEXT:    snez a0, a0
 ; CHECK-NEXT:    ret
   %c = icmp ne i32 %a, %b
@@ -33,8 +29,7 @@ define i1 @ne(i32 %a, i32 %b) nounwind {
 define i1 @eq_one_signext(i32 signext %a, i32 %b) nounwind {
 ; CHECK-LABEL: eq_one_signext:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    sext.w a1, a1
-; CHECK-NEXT:    xor a0, a0, a1
+; CHECK-NEXT:    subw a0, a0, a1
 ; CHECK-NEXT:    seqz a0, a0
 ; CHECK-NEXT:    ret
   %c = icmp eq i32 %a, %b
@@ -56,9 +51,7 @@ define i64 @select_eq(i32 %a, i32 %b, i64 %x, i64 %y) nounwind {
 ;
 ; RV64ZICOND-LABEL: select_eq:
 ; RV64ZICOND:       # %bb.0:
-; RV64ZICOND-NEXT:    sext.w a1, a1
-; RV64ZICOND-NEXT:    sext.w a0, a0
-; RV64ZICOND-NEXT:    xor a0, a0, a1
+; RV64ZICOND-NEXT:    subw a0, a0, a1
 ; RV64ZICOND-NEXT:    czero.eqz a1, a3, a0
 ; RV64ZICOND-NEXT:    czero.nez a0, a2, a0
 ; RV64ZICOND-NEXT:    or a0, a0, a1
@@ -73,7 +66,7 @@ define i64 @eq_sext_other_use(i32 %a, i32 signext %b) nounwind {
 ; CHECK-LABEL: eq_sext_other_use:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sext.w a0, a0
-; CHECK-NEXT:    xor a1, a0, a1
+; CHECK-NEXT:    subw a1, a0, a1
 ; CHECK-NEXT:    seqz a1, a1
 ; CHECK-NEXT:    add a0, a0, a1
 ; CHECK-NEXT:    ret
@@ -95,14 +88,15 @@ define i1 @ne_sext_used_by_branch() nounwind {
 ; CHECK-NEXT:    sd s0, 16(sp) # 8-byte Folded Spill
 ; CHECK-NEXT:    sd s1, 8(sp) # 8-byte Folded Spill
 ; CHECK-NEXT:    call f
-; CHECK-NEXT:    sext.w s1, a0
-; CHECK-NEXT:    andi s0, a0, 1365
-; CHECK-NEXT:    beq s1, s0, .LBB5_2
+; CHECK-NEXT:    mv s0, a0
+; CHECK-NEXT:    sext.w a0, a0
+; CHECK-NEXT:    andi s1, s0, 1365
+; CHECK-NEXT:    beq a0, s1, .LBB5_2
 ; CHECK-NEXT:  # %bb.1: # %then
-; CHECK-NEXT:    mv a0, s0
+; CHECK-NEXT:    mv a0, s1
 ; CHECK-NEXT:    call g
 ; CHECK-NEXT:  .LBB5_2: # %end
-; CHECK-NEXT:    xor s0, s1, s0
+; CHECK-NEXT:    subw s0, s0, s1
 ; CHECK-NEXT:    snez a0, s0
 ; CHECK-NEXT:    ld ra, 24(sp) # 8-byte Folded Reload
 ; CHECK-NEXT:    ld s0, 16(sp) # 8-byte Folded Reload

@@ -4279,6 +4279,19 @@ bool RISCVDAGToDAGISel::selectSETCC(SDValue N, ISD::CondCode ExpectedCCVal,
     }
   }
 
+  // If both sides are sign extended from i32, SUBW produces zero if they are
+  // equal and a non-zero value if they aren't. It only uses the lower 32 bits,
+  // which allows RISCVOptWInstrs to remove an explicit sign extension of its
+  // operands.
+  SDValue LHSW, RHSW;
+  if (Subtarget->is64Bit() && selectSExtBits<32>(LHS, LHSW) &&
+      selectSExtBits<32>(RHS, RHSW) && (LHSW != LHS || RHSW != RHS)) {
+    Val = SDValue(
+        CurDAG->getMachineNode(RISCV::SUBW, DL, N->getValueType(0), LHS, RHS),
+        0);
+    return true;
+  }
+
   // If nothing else we can XOR the LHS and RHS to produce zero if they are
   // equal and a non-zero value if they aren't.
   Val = SDValue(

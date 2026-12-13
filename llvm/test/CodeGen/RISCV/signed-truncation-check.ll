@@ -79,10 +79,9 @@ define i1 @shifts_eqcmp_i32_i16(i32 %x) nounwind {
 ; RV64I-LABEL: shifts_eqcmp_i32_i16:
 ; RV64I:       # %bb.0:
 ; RV64I-NEXT:    slli a1, a0, 48
-; RV64I-NEXT:    sext.w a0, a0
 ; RV64I-NEXT:    srai a1, a1, 48
-; RV64I-NEXT:    xor a0, a1, a0
-; RV64I-NEXT:    seqz a0, a0
+; RV64I-NEXT:    subw a1, a1, a0
+; RV64I-NEXT:    seqz a0, a1
 ; RV64I-NEXT:    ret
 ;
 ; RV32ZBB-LABEL: shifts_eqcmp_i32_i16:
@@ -94,10 +93,9 @@ define i1 @shifts_eqcmp_i32_i16(i32 %x) nounwind {
 ;
 ; RV64ZBB-LABEL: shifts_eqcmp_i32_i16:
 ; RV64ZBB:       # %bb.0:
-; RV64ZBB-NEXT:    sext.w a1, a0
-; RV64ZBB-NEXT:    sext.h a0, a0
-; RV64ZBB-NEXT:    xor a0, a0, a1
-; RV64ZBB-NEXT:    seqz a0, a0
+; RV64ZBB-NEXT:    sext.h a1, a0
+; RV64ZBB-NEXT:    subw a1, a1, a0
+; RV64ZBB-NEXT:    seqz a0, a1
 ; RV64ZBB-NEXT:    ret
   %tmp0 = shl i32 %x, 16 ; 32-16
   %tmp1 = ashr exact i32 %tmp0, 16 ; 32-16
@@ -117,10 +115,9 @@ define i1 @shifts_eqcmp_i32_i8(i32 %x) nounwind {
 ; RV64I-LABEL: shifts_eqcmp_i32_i8:
 ; RV64I:       # %bb.0:
 ; RV64I-NEXT:    slli a1, a0, 56
-; RV64I-NEXT:    sext.w a0, a0
 ; RV64I-NEXT:    srai a1, a1, 56
-; RV64I-NEXT:    xor a0, a1, a0
-; RV64I-NEXT:    seqz a0, a0
+; RV64I-NEXT:    subw a1, a1, a0
+; RV64I-NEXT:    seqz a0, a1
 ; RV64I-NEXT:    ret
 ;
 ; RV32ZBB-LABEL: shifts_eqcmp_i32_i8:
@@ -132,10 +129,9 @@ define i1 @shifts_eqcmp_i32_i8(i32 %x) nounwind {
 ;
 ; RV64ZBB-LABEL: shifts_eqcmp_i32_i8:
 ; RV64ZBB:       # %bb.0:
-; RV64ZBB-NEXT:    sext.w a1, a0
-; RV64ZBB-NEXT:    sext.b a0, a0
-; RV64ZBB-NEXT:    xor a0, a0, a1
-; RV64ZBB-NEXT:    seqz a0, a0
+; RV64ZBB-NEXT:    sext.b a1, a0
+; RV64ZBB-NEXT:    subw a1, a1, a0
+; RV64ZBB-NEXT:    seqz a0, a1
 ; RV64ZBB-NEXT:    ret
   %tmp0 = shl i32 %x, 24 ; 32-8
   %tmp1 = ashr exact i32 %tmp0, 24 ; 32-8
@@ -362,10 +358,9 @@ define i1 @add_ugecmp_i32_i16(i32 %x) nounwind {
 ;
 ; RV64ZBB-LABEL: add_ugecmp_i32_i16:
 ; RV64ZBB:       # %bb.0:
-; RV64ZBB-NEXT:    sext.w a1, a0
-; RV64ZBB-NEXT:    sext.h a0, a0
-; RV64ZBB-NEXT:    xor a0, a0, a1
-; RV64ZBB-NEXT:    seqz a0, a0
+; RV64ZBB-NEXT:    sext.h a1, a0
+; RV64ZBB-NEXT:    subw a1, a1, a0
+; RV64ZBB-NEXT:    seqz a0, a1
 ; RV64ZBB-NEXT:    ret
   %tmp0 = add i32 %x, -32768 ; ~0U << (16-1)
   %tmp1 = icmp uge i32 %tmp0, -65536 ; ~0U << 16
@@ -596,10 +591,9 @@ define i1 @add_ultcmp_i32_i16(i32 %x) nounwind {
 ;
 ; RV64ZBB-LABEL: add_ultcmp_i32_i16:
 ; RV64ZBB:       # %bb.0:
-; RV64ZBB-NEXT:    sext.w a1, a0
-; RV64ZBB-NEXT:    sext.h a0, a0
-; RV64ZBB-NEXT:    xor a0, a0, a1
-; RV64ZBB-NEXT:    seqz a0, a0
+; RV64ZBB-NEXT:    sext.h a1, a0
+; RV64ZBB-NEXT:    subw a1, a1, a0
+; RV64ZBB-NEXT:    seqz a0, a1
 ; RV64ZBB-NEXT:    ret
   %tmp0 = add i32 %x, 32768 ; 1U << (16-1)
   %tmp1 = icmp ult i32 %tmp0, 65536 ; 1U << 16
