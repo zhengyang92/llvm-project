@@ -611,6 +611,24 @@ def : PatGprGpr<umin, MINU>;
 def : PatGprGpr<umax, MAXU>;
 } // Predicates = [HasStdExtZbb]
 
+// Branch on the logic of two equality comparisons. riscv_seteq and riscv_setne
+// give a value that is zero if the operands are equal, and the smaller of two
+// unsigned values is zero if either of them is.
+class BccMinuPat<SDPatternOperator Logic, ComplexPattern SetCC, CondCode Cond,
+                 RVInstB Inst>
+    : Pat<(riscv_brcc (XLenVT (binop_oneuse<Logic> (SetCC (XLenVT GPR:$rs1)),
+                                                   (SetCC (XLenVT GPR:$rs2)))),
+                      0, Cond, bb:$imm12),
+          (Inst (XLenVT (MINU GPR:$rs1, GPR:$rs2)), (XLenVT X0),
+                bare_simm13_lsb0_bb:$imm12)>;
+
+let Predicates = [HasStdExtZbb] in {
+def : BccMinuPat<or, riscv_seteq, SETNE, BEQ>;
+def : BccMinuPat<or, riscv_seteq, SETEQ, BNE>;
+def : BccMinuPat<and, riscv_setne, SETNE, BNE>;
+def : BccMinuPat<and, riscv_setne, SETEQ, BEQ>;
+} // Predicates = [HasStdExtZbb]
+
 let Predicates = [HasStdExtZbbOrZbkb, IsRV32] in
 def : PatGpr<bswap, REV8_RV32, i32>;
 
