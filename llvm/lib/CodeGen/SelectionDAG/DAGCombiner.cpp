@@ -7058,6 +7058,26 @@ SDValue DAGCombiner::foldLogicOfSetCCs(bool IsAnd, SDValue N0, SDValue N1,
       return DAG.getSetCC(DL, VT, LL, LR, NewCC);
   }
 
+  // The smaller of two unsigned values is zero if either of them is:
+  // and (setne A, B), (setne C, D) --> setne (umin (xor A, B), (xor C, D)), 0
+  // or  (seteq A, B), (seteq C, D) --> seteq (umin (xor A, B), (xor C, D)), 0
+  // A compare with a non-zero constant is usually cheaper than an xor with
+  // it, so leave that alone. One compare of the 'or' may have another use,
+  // which still saves the other one. The 'and' is more often selected together
+  // with a compare that stays (czero.eqz on RISC-V), so both must go.
+  if (IsInteger && TLI.convertSetCCLogicToBitwiseLogic(OpVT) &&
+      TLI.isOperationLegal(ISD::UMIN, OpVT) && CC0 == CC1 &&
+      CC1 == (IsAnd ? ISD::SETNE : ISD::SETEQ) &&
+      N0.hasOneUse() + N1.hasOneUse() >= (IsAnd ? 2 : 1) &&
+      (isNullConstant(LR) || !isa<ConstantSDNode>(LR)) &&
+      (isNullConstant(RR) || !isa<ConstantSDNode>(RR))) {
+    SDValue XorL = DAG.getNode(ISD::XOR, SDLoc(N0), OpVT, LL, LR);
+    SDValue XorR = DAG.getNode(ISD::XOR, SDLoc(N1), OpVT, RL, RR);
+    SDValue Min = DAG.getNode(ISD::UMIN, DL, OpVT, XorL, XorR);
+    SDValue Zero = DAG.getConstant(0, DL, OpVT);
+    return DAG.getSetCC(DL, VT, Min, Zero, CC1);
+  }
+
   return SDValue();
 }
 
