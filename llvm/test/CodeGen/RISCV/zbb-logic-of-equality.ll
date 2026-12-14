@@ -19,12 +19,24 @@
 declare void @g()
 
 define i1 @either_zero(iXLen %a, iXLen %b) {
-; CHECK-LABEL: either_zero:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a1, a1
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: either_zero:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a1, a1
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: either_zero:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    seqz a0, a0
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: either_zero:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    seqz a0, a0
+; ZICOND-NEXT:    ret
   %x = icmp eq iXLen %a, 0
   %y = icmp eq iXLen %b, 0
   %r = or i1 %x, %y
@@ -41,9 +53,8 @@ define i1 @both_nonzero(iXLen %a, iXLen %b) {
 ;
 ; ZBB-LABEL: both_nonzero:
 ; ZBB:       # %bb.0:
+; ZBB-NEXT:    minu a0, a0, a1
 ; ZBB-NEXT:    snez a0, a0
-; ZBB-NEXT:    snez a1, a1
-; ZBB-NEXT:    and a0, a0, a1
 ; ZBB-NEXT:    ret
 ;
 ; ZICOND-LABEL: both_nonzero:
@@ -58,14 +69,30 @@ define i1 @both_nonzero(iXLen %a, iXLen %b) {
 }
 
 define i1 @either_equal(iXLen %a, iXLen %b, iXLen %c, iXLen %d) {
-; CHECK-LABEL: either_equal:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    xor a0, a0, a1
-; CHECK-NEXT:    xor a2, a2, a3
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a1, a2
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: either_equal:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    xor a0, a0, a1
+; NOZBB-NEXT:    xor a2, a2, a3
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a1, a2
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: either_equal:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    xor a0, a0, a1
+; ZBB-NEXT:    xor a2, a2, a3
+; ZBB-NEXT:    minu a0, a0, a2
+; ZBB-NEXT:    seqz a0, a0
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: either_equal:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    xor a0, a0, a1
+; ZICOND-NEXT:    xor a2, a2, a3
+; ZICOND-NEXT:    minu a0, a0, a2
+; ZICOND-NEXT:    seqz a0, a0
+; ZICOND-NEXT:    ret
   %x = icmp eq iXLen %a, %b
   %y = icmp eq iXLen %c, %d
   %r = or i1 %x, %y
@@ -86,9 +113,8 @@ define i1 @both_differ(iXLen %a, iXLen %b, iXLen %c, iXLen %d) {
 ; ZBB:       # %bb.0:
 ; ZBB-NEXT:    xor a0, a0, a1
 ; ZBB-NEXT:    xor a2, a2, a3
+; ZBB-NEXT:    minu a0, a0, a2
 ; ZBB-NEXT:    snez a0, a0
-; ZBB-NEXT:    snez a1, a2
-; ZBB-NEXT:    and a0, a0, a1
 ; ZBB-NEXT:    ret
 ;
 ; ZICOND-LABEL: both_differ:
@@ -105,13 +131,27 @@ define i1 @both_differ(iXLen %a, iXLen %b, iXLen %c, iXLen %d) {
 }
 
 define i1 @equal_constant_or_zero(iXLen %a, iXLen %b) {
-; CHECK-LABEL: equal_constant_or_zero:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a0, -5
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a1, a1
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: equal_constant_or_zero:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    addi a0, a0, -5
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a1, a1
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: equal_constant_or_zero:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    addi a0, a0, -5
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    seqz a0, a0
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: equal_constant_or_zero:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    addi a0, a0, -5
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    seqz a0, a0
+; ZICOND-NEXT:    ret
   %x = icmp eq iXLen %a, 5
   %y = icmp eq iXLen %b, 0
   %r = or i1 %x, %y
@@ -139,35 +179,31 @@ define i1 @equal_constant_or_zero_i32(i32 %a, i32 %b) {
 ; RV32ZBB-LABEL: equal_constant_or_zero_i32:
 ; RV32ZBB:       # %bb.0:
 ; RV32ZBB-NEXT:    addi a0, a0, -5
+; RV32ZBB-NEXT:    minu a0, a0, a1
 ; RV32ZBB-NEXT:    seqz a0, a0
-; RV32ZBB-NEXT:    seqz a1, a1
-; RV32ZBB-NEXT:    or a0, a0, a1
 ; RV32ZBB-NEXT:    ret
 ;
 ; RV64ZBB-LABEL: equal_constant_or_zero_i32:
 ; RV64ZBB:       # %bb.0:
 ; RV64ZBB-NEXT:    sext.w a1, a1
 ; RV64ZBB-NEXT:    addiw a0, a0, -5
+; RV64ZBB-NEXT:    minu a0, a0, a1
 ; RV64ZBB-NEXT:    seqz a0, a0
-; RV64ZBB-NEXT:    seqz a1, a1
-; RV64ZBB-NEXT:    or a0, a0, a1
 ; RV64ZBB-NEXT:    ret
 ;
 ; RV32ZICOND-LABEL: equal_constant_or_zero_i32:
 ; RV32ZICOND:       # %bb.0:
 ; RV32ZICOND-NEXT:    addi a0, a0, -5
+; RV32ZICOND-NEXT:    minu a0, a0, a1
 ; RV32ZICOND-NEXT:    seqz a0, a0
-; RV32ZICOND-NEXT:    seqz a1, a1
-; RV32ZICOND-NEXT:    or a0, a0, a1
 ; RV32ZICOND-NEXT:    ret
 ;
 ; RV64ZICOND-LABEL: equal_constant_or_zero_i32:
 ; RV64ZICOND:       # %bb.0:
 ; RV64ZICOND-NEXT:    sext.w a1, a1
 ; RV64ZICOND-NEXT:    addiw a0, a0, -5
+; RV64ZICOND-NEXT:    minu a0, a0, a1
 ; RV64ZICOND-NEXT:    seqz a0, a0
-; RV64ZICOND-NEXT:    seqz a1, a1
-; RV64ZICOND-NEXT:    or a0, a0, a1
 ; RV64ZICOND-NEXT:    ret
   %x = icmp eq i32 %a, 5
   %y = icmp eq i32 %b, 0
@@ -176,14 +212,28 @@ define i1 @equal_constant_or_zero_i32(i32 %a, i32 %b) {
 }
 
 define i1 @any_of_three_zero(iXLen %a, iXLen %b, iXLen %c) {
-; CHECK-LABEL: any_of_three_zero:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    seqz a1, a1
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a2, a2
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    or a0, a0, a2
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: any_of_three_zero:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    seqz a1, a1
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a2, a2
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    or a0, a0, a2
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: any_of_three_zero:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    minu a0, a0, a2
+; ZBB-NEXT:    seqz a0, a0
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: any_of_three_zero:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    minu a0, a0, a2
+; ZICOND-NEXT:    seqz a0, a0
+; ZICOND-NEXT:    ret
   %x = icmp eq iXLen %a, 0
   %y = icmp eq iXLen %b, 0
   %z = icmp eq iXLen %c, 0
@@ -206,9 +256,7 @@ define void @either_zero_br(iXLen %a, iXLen %b) {
 ;
 ; ZBB-LABEL: either_zero_br:
 ; ZBB:       # %bb.0:
-; ZBB-NEXT:    snez a0, a0
-; ZBB-NEXT:    snez a1, a1
-; ZBB-NEXT:    and a0, a0, a1
+; ZBB-NEXT:    minu a0, a0, a1
 ; ZBB-NEXT:    bnez a0, .LBB7_2
 ; ZBB-NEXT:  # %bb.1: # %t
 ; ZBB-NEXT:    tail g
@@ -217,8 +265,7 @@ define void @either_zero_br(iXLen %a, iXLen %b) {
 ;
 ; ZICOND-LABEL: either_zero_br:
 ; ZICOND:       # %bb.0:
-; ZICOND-NEXT:    snez a1, a1
-; ZICOND-NEXT:    czero.eqz a0, a1, a0
+; ZICOND-NEXT:    minu a0, a0, a1
 ; ZICOND-NEXT:    bnez a0, .LBB7_2
 ; ZICOND-NEXT:  # %bb.1: # %t
 ; ZICOND-NEXT:    tail g
@@ -236,16 +283,34 @@ f:
 }
 
 define void @both_nonzero_br(iXLen %a, iXLen %b) {
-; CHECK-LABEL: both_nonzero_br:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a1, a1
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    bnez a0, .LBB8_2
-; CHECK-NEXT:  # %bb.1: # %t
-; CHECK-NEXT:    tail g
-; CHECK-NEXT:  .LBB8_2: # %f
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: both_nonzero_br:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a1, a1
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    bnez a0, .LBB8_2
+; NOZBB-NEXT:  # %bb.1: # %t
+; NOZBB-NEXT:    tail g
+; NOZBB-NEXT:  .LBB8_2: # %f
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: both_nonzero_br:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    beqz a0, .LBB8_2
+; ZBB-NEXT:  # %bb.1: # %t
+; ZBB-NEXT:    tail g
+; ZBB-NEXT:  .LBB8_2: # %f
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: both_nonzero_br:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    beqz a0, .LBB8_2
+; ZICOND-NEXT:  # %bb.1: # %t
+; ZICOND-NEXT:    tail g
+; ZICOND-NEXT:  .LBB8_2: # %f
+; ZICOND-NEXT:    ret
   %x = icmp ne iXLen %a, 0
   %y = icmp ne iXLen %b, 0
   %r = and i1 %x, %y
@@ -259,19 +324,43 @@ f:
 
 ; The last comparison has another use, so the branch is not inverted.
 define void @any_of_three_zero_compare_other_use_br(iXLen %a, iXLen %b, iXLen %c, ptr %p) {
-; CHECK-LABEL: any_of_three_zero_compare_other_use_br:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    seqz a0, a0
-; CHECK-NEXT:    seqz a1, a1
-; CHECK-NEXT:    seqz a2, a2
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    or a0, a0, a2
-; CHECK-NEXT:    sb a2, 0(a3)
-; CHECK-NEXT:    beqz a0, .LBB9_2
-; CHECK-NEXT:  # %bb.1: # %t
-; CHECK-NEXT:    tail g
-; CHECK-NEXT:  .LBB9_2: # %f
-; CHECK-NEXT:    ret
+; NOZBB-LABEL: any_of_three_zero_compare_other_use_br:
+; NOZBB:       # %bb.0:
+; NOZBB-NEXT:    seqz a0, a0
+; NOZBB-NEXT:    seqz a1, a1
+; NOZBB-NEXT:    seqz a2, a2
+; NOZBB-NEXT:    or a0, a0, a1
+; NOZBB-NEXT:    or a0, a0, a2
+; NOZBB-NEXT:    sb a2, 0(a3)
+; NOZBB-NEXT:    beqz a0, .LBB9_2
+; NOZBB-NEXT:  # %bb.1: # %t
+; NOZBB-NEXT:    tail g
+; NOZBB-NEXT:  .LBB9_2: # %f
+; NOZBB-NEXT:    ret
+;
+; ZBB-LABEL: any_of_three_zero_compare_other_use_br:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    seqz a1, a2
+; ZBB-NEXT:    minu a0, a0, a2
+; ZBB-NEXT:    sb a1, 0(a3)
+; ZBB-NEXT:    bnez a0, .LBB9_2
+; ZBB-NEXT:  # %bb.1: # %t
+; ZBB-NEXT:    tail g
+; ZBB-NEXT:  .LBB9_2: # %f
+; ZBB-NEXT:    ret
+;
+; ZICOND-LABEL: any_of_three_zero_compare_other_use_br:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    seqz a1, a2
+; ZICOND-NEXT:    minu a0, a0, a2
+; ZICOND-NEXT:    sb a1, 0(a3)
+; ZICOND-NEXT:    bnez a0, .LBB9_2
+; ZICOND-NEXT:  # %bb.1: # %t
+; ZICOND-NEXT:    tail g
+; ZICOND-NEXT:  .LBB9_2: # %f
+; ZICOND-NEXT:    ret
   %x = icmp eq iXLen %a, 0
   %y = icmp eq iXLen %b, 0
   %z = icmp eq iXLen %c, 0
@@ -304,12 +393,10 @@ define void @all_of_three_nonzero_compare_other_use_br(iXLen %a, iXLen %b, iXLen
 ;
 ; ZBB-LABEL: all_of_three_nonzero_compare_other_use_br:
 ; ZBB:       # %bb.0:
-; ZBB-NEXT:    snez a0, a0
-; ZBB-NEXT:    snez a1, a1
-; ZBB-NEXT:    snez a2, a2
-; ZBB-NEXT:    and a0, a0, a1
-; ZBB-NEXT:    and a0, a0, a2
-; ZBB-NEXT:    sb a2, 0(a3)
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    snez a1, a2
+; ZBB-NEXT:    minu a0, a0, a2
+; ZBB-NEXT:    sb a1, 0(a3)
 ; ZBB-NEXT:    beqz a0, .LBB10_2
 ; ZBB-NEXT:  # %bb.1: # %t
 ; ZBB-NEXT:    tail g
@@ -318,11 +405,10 @@ define void @all_of_three_nonzero_compare_other_use_br(iXLen %a, iXLen %b, iXLen
 ;
 ; ZICOND-LABEL: all_of_three_nonzero_compare_other_use_br:
 ; ZICOND:       # %bb.0:
-; ZICOND-NEXT:    snez a1, a1
-; ZICOND-NEXT:    snez a2, a2
-; ZICOND-NEXT:    czero.eqz a0, a1, a0
-; ZICOND-NEXT:    and a0, a0, a2
-; ZICOND-NEXT:    sb a2, 0(a3)
+; ZICOND-NEXT:    minu a0, a0, a1
+; ZICOND-NEXT:    snez a1, a2
+; ZICOND-NEXT:    minu a0, a0, a2
+; ZICOND-NEXT:    sb a1, 0(a3)
 ; ZICOND-NEXT:    beqz a0, .LBB10_2
 ; ZICOND-NEXT:  # %bb.1: # %t
 ; ZICOND-NEXT:    tail g
@@ -358,9 +444,8 @@ define iXLen @either_zero_select(iXLen %a, iXLen %b, iXLen %c, iXLen %d) {
 ;
 ; ZBB-LABEL: either_zero_select:
 ; ZBB:       # %bb.0:
-; ZBB-NEXT:    seqz a1, a1
-; ZBB-NEXT:    seqz a0, a0
-; ZBB-NEXT:    or a1, a0, a1
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    seqz a1, a0
 ; ZBB-NEXT:    mv a0, a2
 ; ZBB-NEXT:    bnez a1, .LBB11_2
 ; ZBB-NEXT:  # %bb.1:
@@ -401,12 +486,10 @@ define void @either_zero_compare_other_use_br(iXLen %a, iXLen %b, ptr %p) {
 ;
 ; ZBB-LABEL: either_zero_compare_other_use_br:
 ; ZBB:       # %bb.0:
-; ZBB-NEXT:    snez a1, a1
-; ZBB-NEXT:    snez a3, a0
-; ZBB-NEXT:    seqz a0, a0
-; ZBB-NEXT:    and a1, a3, a1
-; ZBB-NEXT:    sb a0, 0(a2)
-; ZBB-NEXT:    bnez a1, .LBB12_2
+; ZBB-NEXT:    seqz a3, a0
+; ZBB-NEXT:    minu a0, a0, a1
+; ZBB-NEXT:    sb a3, 0(a2)
+; ZBB-NEXT:    bnez a0, .LBB12_2
 ; ZBB-NEXT:  # %bb.1: # %t
 ; ZBB-NEXT:    tail g
 ; ZBB-NEXT:  .LBB12_2: # %f
@@ -414,9 +497,8 @@ define void @either_zero_compare_other_use_br(iXLen %a, iXLen %b, ptr %p) {
 ;
 ; ZICOND-LABEL: either_zero_compare_other_use_br:
 ; ZICOND:       # %bb.0:
-; ZICOND-NEXT:    snez a1, a1
 ; ZICOND-NEXT:    seqz a3, a0
-; ZICOND-NEXT:    czero.eqz a0, a1, a0
+; ZICOND-NEXT:    minu a0, a0, a1
 ; ZICOND-NEXT:    sb a3, 0(a2)
 ; ZICOND-NEXT:    bnez a0, .LBB12_2
 ; ZICOND-NEXT:  # %bb.1: # %t

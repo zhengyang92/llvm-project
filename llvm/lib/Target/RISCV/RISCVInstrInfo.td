@@ -1718,8 +1718,8 @@ def : PatGprSimm12<setult, SLTIU>;
 // check for equality with 0. These ComplexPatterns rewrite the setne/seteq into
 // something that can be compared with 0.
 // These ComplexPatterns must be used in pairs.
-def riscv_setne : ComplexPattern<XLenVT, 1, "selectSETNE", [setcc]>;
-def riscv_seteq : ComplexPattern<XLenVT, 1, "selectSETEQ", [setcc]>;
+def riscv_setne : ComplexPattern<XLenVT, 1, "selectSETNE", [setcc, and]>;
+def riscv_seteq : ComplexPattern<XLenVT, 1, "selectSETEQ", [setcc, or]>;
 def riscv_setne_oneuse : ComplexPattern<XLenVT, 1, "selectSETNE<true>">;
 def riscv_seteq_oneuse : ComplexPattern<XLenVT, 1, "selectSETEQ<true>">;
 
@@ -1826,6 +1826,16 @@ defm : BccPat<SETLT, BLT>;
 defm : BccPat<SETGE, BGE>;
 defm : BccPat<SETULT, BLTU>;
 defm : BccPat<SETUGE, BGEU>;
+
+// A branch on a comparison of a value with 0 is a branch on that value.
+class BccSetCCPat<ComplexPattern SetCC, CondCode Cond, RVInstB Inst>
+    : Pat<(riscv_brcc (SetCC (XLenVT GPR:$rs1)), 0, Cond, bb:$imm12),
+          (Inst GPR:$rs1, (XLenVT X0), bare_simm13_lsb0_bb:$imm12)>;
+
+def : BccSetCCPat<riscv_seteq, SETNE, BEQ>;
+def : BccSetCCPat<riscv_seteq, SETEQ, BNE>;
+def : BccSetCCPat<riscv_setne, SETNE, BNE>;
+def : BccSetCCPat<riscv_setne, SETEQ, BEQ>;
 
 let Predicates = [HasStdExtZca, OptForMinSize] in {
   def : BrccCompressOpt<SETEQ, BEQ>;

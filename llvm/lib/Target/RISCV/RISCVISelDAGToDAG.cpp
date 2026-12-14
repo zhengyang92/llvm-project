@@ -4203,6 +4203,25 @@ bool RISCVDAGToDAGISel::selectSETCC(SDValue N, ISD::CondCode ExpectedCCVal,
   assert(ISD::isIntEqualitySetCC(ExpectedCCVal) &&
          "Unexpected condition code!");
 
+  // The smaller of two unsigned values is zero if either of them is, so
+  // (or (seteq A, B), (seteq C, D)) and (and (setne A, B), (setne C, D)) can
+  // compare the MINU of the two values with 0. This saves nothing if both
+  // comparisons are still needed by other users.
+  unsigned LogicOpc = ExpectedCCVal == ISD::SETEQ ? ISD::OR : ISD::AND;
+  if (N.getOpcode() == LogicOpc && N.hasOneUse() && Subtarget->hasStdExtZbb()) {
+    SDValue N0 = N.getOperand(0);
+    SDValue N1 = N.getOperand(1);
+    SDValue X, Y;
+    if ((!N0.hasOneUse() && !N1.hasOneUse()) ||
+        !selectSETCC(N0, ExpectedCCVal, X, /*OneUse=*/false) ||
+        !selectSETCC(N1, ExpectedCCVal, Y, /*OneUse=*/false))
+      return false;
+    Val = SDValue(
+        CurDAG->getMachineNode(RISCV::MINU, SDLoc(N), N.getValueType(), X, Y),
+        0);
+    return true;
+  }
+
   // We're looking for a setcc.
   if (N->getOpcode() != ISD::SETCC)
     return false;
