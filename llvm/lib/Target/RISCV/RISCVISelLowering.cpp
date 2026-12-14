@@ -20993,6 +20993,40 @@ static SDValue combineNarrowableShiftedLoad(SDNode *N, SelectionDAG &DAG) {
 // Combines two comparison operation and logic operation to one selection
 // operation(min, max) and logic operation. Returns new constructed Node if
 // conditions for optimization are satisfied.
+// The smaller of two unsigned values is zero if either of them is, and two
+// values are equal if their xor is zero. So
+//   (or (seteq A, B), (seteq C, D)) -> (seteq (umin X, Y), 0)
+//   (and (setne A, B), (setne C, D)) -> (setne (umin X, Y), 0)
+// where X is (xor A, B) and Y is (xor C, D).
+static SDValue combineLogicOfEqualityToUMin(SDNode *N, SelectionDAG &DAG) {
+  using namespace SDPatternMatch;
+  EVT VT = N->getValueType(0);
+  ISD::CondCode CC = N->getOpcode() == ISD::OR ? ISD::SETEQ : ISD::SETNE;
+  const TargetLowering &TLI = DAG.getTargetLoweringInfo();
+  SDValue A, B, C, D;
+  if (!TLI.isOperationLegal(ISD::UMIN, VT) ||
+      !sd_match(N->getOperand(0),
+                m_OneUse(m_SpecificSetCC(CC, m_Value(A), m_Value(B)))) ||
+      !sd_match(N->getOperand(1),
+                m_OneUse(m_SpecificSetCC(CC, m_Value(C), m_Value(D)))) ||
+      A.getValueType() != VT || C.getValueType() != VT)
+    return SDValue();
+
+  // selectSETCC compares with a small constant by adding its negation with
+  // ADDI or ADDIW. An xor is not always as cheap.
+  for (SDValue RHS : {B, D})
+    if (auto *RC = dyn_cast<ConstantSDNode>(RHS);
+        RC && !RC->isZero() &&
+        TLI.isLegalAddImmediate((-RC->getAPIntValue()).getSExtValue()))
+      return SDValue();
+
+  SDLoc DL(N);
+  SDValue X = DAG.getNode(ISD::XOR, DL, VT, A, B);
+  SDValue Y = DAG.getNode(ISD::XOR, DL, VT, C, D);
+  SDValue Min = DAG.getNode(ISD::UMIN, DL, VT, X, Y);
+  return DAG.getSetCC(DL, VT, Min, DAG.getConstant(0, DL, VT), CC);
+}
+
 static SDValue performANDCombine(SDNode *N,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const RISCVSubtarget &Subtarget) {
@@ -21028,9 +21062,12 @@ static SDValue performANDCombine(SDNode *N,
   if (SDValue V = reduceANDOfAtomicLoad(N, DCI))
     return V;
 
-  if (DCI.isAfterLegalizeDAG())
+  if (DCI.isAfterLegalizeDAG()) {
     if (SDValue V = combineDeMorganOfBoolean(N, DAG))
       return V;
+    if (SDValue V = combineLogicOfEqualityToUMin(N, DAG))
+      return V;
+  }
 
   // fold (and (select lhs, rhs, cc, -1, y), x) ->
   //      (select lhs, rhs, cc, x, (and x, y))
@@ -21256,6 +21293,8 @@ static SDValue performORCombine(SDNode *N, TargetLowering::DAGCombinerInfo &DCI,
     if (SDValue V = combineOrToBitfieldInsert(N, DAG, Subtarget))
       return V;
     if (SDValue V = combineDeMorganOfBoolean(N, DAG))
+      return V;
+    if (SDValue V = combineLogicOfEqualityToUMin(N, DAG))
       return V;
   }
 
