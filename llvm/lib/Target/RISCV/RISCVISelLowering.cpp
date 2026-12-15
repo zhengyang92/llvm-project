@@ -11036,6 +11036,32 @@ SDValue RISCVTargetLowering::lowerSELECT(SDValue Op, SelectionDAG &DAG) const {
             DAG.getNode(RISCVISD::CZERO_EQZ, DL, VT, FalseV, CondV));
       }
 
+      // A binary search (std::lower_bound, std::upper_bound) has len elements
+      // left to search and splits them around the middle one:
+      //   half = (srl len, 1)            elements before the middle
+      //   rest = (add len, (not half))   elements after it, len - half - 1
+      // They are equal if len is odd, and rest is one less if len is even.
+      bool HalfIsTrue = TrueV.getOpcode() == ISD::SRL;
+      SDValue Half = HalfIsTrue ? TrueV : FalseV;
+      SDValue Rest = HalfIsTrue ? FalseV : TrueV;
+      SDValue Len;
+      if (sd_match(Half, m_Srl(m_Value(Len), m_One())) &&
+          sd_match(Rest,
+                   m_OneUse(m_Add(m_Specific(Len), m_Not(m_Specific(Half)))))) {
+        // (select c, rest, half) -> (sub half, (and c, (not len)))
+        if (!HalfIsTrue)
+          return DAG.getNode(
+              ISD::SUB, DL, VT, Half,
+              DAG.getNode(ISD::AND, DL, VT, CondV, DAG.getNOT(DL, Len, VT)));
+        // (select c, half, rest) -> (add (or len, c), (not half))
+        // Setting the low bit makes len odd. This reads len a second time, so
+        // len must not be undef.
+        if (DAG.isGuaranteedNotToBeUndefOrPoison(Len))
+          return DAG.getNode(ISD::ADD, DL, VT,
+                             DAG.getNode(ISD::OR, DL, VT, Len, CondV),
+                             DAG.getNOT(DL, Half, VT));
+      }
+
       // (select c, t, f) -> (or (czero_eqz t, c), (czero_nez f, c))
       return DAG.getNode(
           ISD::OR, DL, VT,

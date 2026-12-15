@@ -15,16 +15,22 @@
 ; They are equal if len is odd, and rest is one less if len is even.
 
 define iXLen @lower_bound_step(iXLen %len, iXLen %a, iXLen %b) {
-; CHECK-LABEL: lower_bound_step:
-; CHECK:       # %bb.0:
-; CHECK-NEXT:    sltu a1, a1, a2
-; CHECK-NEXT:    srli a2, a0, 1
-; CHECK-NEXT:    not a3, a2
-; CHECK-NEXT:    add a0, a0, a3
-; CHECK-NEXT:    czero.eqz a0, a0, a1
-; CHECK-NEXT:    czero.nez a1, a2, a1
-; CHECK-NEXT:    or a0, a0, a1
-; CHECK-NEXT:    ret
+; ZICOND-LABEL: lower_bound_step:
+; ZICOND:       # %bb.0:
+; ZICOND-NEXT:    sltu a1, a1, a2
+; ZICOND-NEXT:    not a2, a0
+; ZICOND-NEXT:    srli a0, a0, 1
+; ZICOND-NEXT:    and a1, a1, a2
+; ZICOND-NEXT:    sub a0, a0, a1
+; ZICOND-NEXT:    ret
+;
+; ZBB-LABEL: lower_bound_step:
+; ZBB:       # %bb.0:
+; ZBB-NEXT:    sltu a1, a1, a2
+; ZBB-NEXT:    srli a2, a0, 1
+; ZBB-NEXT:    andn a0, a1, a0
+; ZBB-NEXT:    sub a0, a2, a0
+; ZBB-NEXT:    ret
   %half = lshr iXLen %len, 1
   %c = icmp ult iXLen %a, %b
   %nhalf = xor iXLen %half, -1
@@ -38,11 +44,9 @@ define iXLen @upper_bound_step(iXLen %len, iXLen %a, iXLen %b) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sltu a1, a1, a2
 ; CHECK-NEXT:    srli a2, a0, 1
-; CHECK-NEXT:    not a3, a2
-; CHECK-NEXT:    add a0, a0, a3
-; CHECK-NEXT:    czero.nez a0, a0, a1
-; CHECK-NEXT:    czero.eqz a1, a2, a1
-; CHECK-NEXT:    or a0, a1, a0
+; CHECK-NEXT:    not a2, a2
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    add a0, a0, a2
 ; CHECK-NEXT:    ret
   %half = lshr iXLen %len, 1
   %c = icmp ult iXLen %a, %b
@@ -61,30 +65,50 @@ define iXLen @upper_bound_step(iXLen %len, iXLen %a, iXLen %b) {
 ;   }
 
 define ptr @lower_bound(ptr %first, ptr %last, i32 signext %val) {
-; CHECK-LABEL: lower_bound:
-; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    sub a1, a1, a0
-; CHECK-NEXT:    srai a1, a1, 2
-; CHECK-NEXT:    blez a1, .LBB2_2
-; CHECK-NEXT:  .LBB2_1: # %loop
-; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    srli a3, a1, 1
-; CHECK-NEXT:    slli a4, a3, 2
-; CHECK-NEXT:    add a4, a0, a4
-; CHECK-NEXT:    lw a5, 0(a4)
-; CHECK-NEXT:    not a6, a3
-; CHECK-NEXT:    addi a4, a4, 4
-; CHECK-NEXT:    slt a5, a5, a2
-; CHECK-NEXT:    add a1, a1, a6
-; CHECK-NEXT:    czero.eqz a4, a4, a5
-; CHECK-NEXT:    czero.eqz a1, a1, a5
-; CHECK-NEXT:    czero.nez a3, a3, a5
-; CHECK-NEXT:    czero.nez a0, a0, a5
-; CHECK-NEXT:    or a1, a1, a3
-; CHECK-NEXT:    or a0, a4, a0
-; CHECK-NEXT:    bgtz a1, .LBB2_1
-; CHECK-NEXT:  .LBB2_2: # %exit
-; CHECK-NEXT:    ret
+; ZICOND-LABEL: lower_bound:
+; ZICOND:       # %bb.0: # %entry
+; ZICOND-NEXT:    sub a1, a1, a0
+; ZICOND-NEXT:    srai a1, a1, 2
+; ZICOND-NEXT:    blez a1, .LBB2_2
+; ZICOND-NEXT:  .LBB2_1: # %loop
+; ZICOND-NEXT:    # =>This Inner Loop Header: Depth=1
+; ZICOND-NEXT:    srli a3, a1, 1
+; ZICOND-NEXT:    slli a4, a3, 2
+; ZICOND-NEXT:    add a4, a0, a4
+; ZICOND-NEXT:    lw a5, 0(a4)
+; ZICOND-NEXT:    slt a5, a5, a2
+; ZICOND-NEXT:    addi a4, a4, 4
+; ZICOND-NEXT:    not a1, a1
+; ZICOND-NEXT:    czero.eqz a4, a4, a5
+; ZICOND-NEXT:    and a1, a5, a1
+; ZICOND-NEXT:    czero.nez a0, a0, a5
+; ZICOND-NEXT:    sub a1, a3, a1
+; ZICOND-NEXT:    or a0, a4, a0
+; ZICOND-NEXT:    bgtz a1, .LBB2_1
+; ZICOND-NEXT:  .LBB2_2: # %exit
+; ZICOND-NEXT:    ret
+;
+; ZBB-LABEL: lower_bound:
+; ZBB:       # %bb.0: # %entry
+; ZBB-NEXT:    sub a1, a1, a0
+; ZBB-NEXT:    srai a1, a1, 2
+; ZBB-NEXT:    blez a1, .LBB2_2
+; ZBB-NEXT:  .LBB2_1: # %loop
+; ZBB-NEXT:    # =>This Inner Loop Header: Depth=1
+; ZBB-NEXT:    srli a3, a1, 1
+; ZBB-NEXT:    slli a4, a3, 2
+; ZBB-NEXT:    add a4, a0, a4
+; ZBB-NEXT:    lw a5, 0(a4)
+; ZBB-NEXT:    slt a5, a5, a2
+; ZBB-NEXT:    addi a4, a4, 4
+; ZBB-NEXT:    czero.eqz a4, a4, a5
+; ZBB-NEXT:    andn a1, a5, a1
+; ZBB-NEXT:    czero.nez a0, a0, a5
+; ZBB-NEXT:    sub a1, a3, a1
+; ZBB-NEXT:    or a0, a4, a0
+; ZBB-NEXT:    bgtz a1, .LBB2_1
+; ZBB-NEXT:  .LBB2_2: # %exit
+; ZBB-NEXT:    ret
 entry:
   %last.addr = ptrtoaddr ptr %last to iXLen
   %first.addr = ptrtoaddr ptr %first to iXLen
@@ -125,15 +149,13 @@ define ptr @upper_bound(ptr %first, ptr %last, i32 signext %val) {
 ; CHECK-NEXT:    slli a4, a3, 2
 ; CHECK-NEXT:    add a4, a0, a4
 ; CHECK-NEXT:    lw a5, 0(a4)
-; CHECK-NEXT:    not a6, a3
-; CHECK-NEXT:    addi a4, a4, 4
 ; CHECK-NEXT:    slt a5, a2, a5
-; CHECK-NEXT:    add a1, a1, a6
+; CHECK-NEXT:    addi a4, a4, 4
+; CHECK-NEXT:    not a3, a3
 ; CHECK-NEXT:    czero.nez a4, a4, a5
-; CHECK-NEXT:    czero.nez a1, a1, a5
-; CHECK-NEXT:    czero.eqz a3, a3, a5
+; CHECK-NEXT:    or a1, a1, a5
 ; CHECK-NEXT:    czero.eqz a0, a0, a5
-; CHECK-NEXT:    or a1, a3, a1
+; CHECK-NEXT:    add a1, a1, a3
 ; CHECK-NEXT:    or a0, a0, a4
 ; CHECK-NEXT:    bgtz a1, .LBB3_1
 ; CHECK-NEXT:  .LBB3_2: # %exit
@@ -322,6 +344,3 @@ define iXLen @other_length_step(iXLen %len, iXLen %other, iXLen %a, iXLen %b) {
   %r = select i1 %c, iXLen %rest, iXLen %half
   ret iXLen %r
 }
-;; NOTE: These prefixes are unused and the list is autogenerated. Do not add tests below this line:
-; ZBB: {{.*}}
-; ZICOND: {{.*}}
