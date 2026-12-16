@@ -13,12 +13,7 @@ define void @same_step(ptr %a, i64 %n) {
 ; CHECK-SAME: ptr [[A:%.*]], i64 [[N:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
 ; CHECK-NEXT:    [[BYTES:%.*]] = mul i64 [[N]], 24
-; CHECK-NEXT:    [[TMP0:%.*]] = shl i64 [[N]], 3
-; CHECK-NEXT:    [[TMP1:%.*]] = add i64 [[TMP0]], -8
-; CHECK-NEXT:    [[TMP2:%.*]] = lshr i64 [[TMP1]], 3
-; CHECK-NEXT:    [[TMP3:%.*]] = mul i64 [[TMP2]], 24
-; CHECK-NEXT:    [[TMP4:%.*]] = add i64 [[TMP3]], 24
-; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[TMP4]]
+; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[BYTES]]
 ; CHECK-NEXT:    br label %[[FOR_BODY:.*]]
 ; CHECK:       [[FOR_BODY]]:
 ; CHECK-NEXT:    [[P:%.*]] = phi ptr [ [[A]], %[[ENTRY]] ], [ [[P_NEXT:%.*]], %[[FOR_BODY]] ]
@@ -50,11 +45,7 @@ define void @opposite_step(ptr %a, i64 %n) {
 ; CHECK-LABEL: define void @opposite_step(
 ; CHECK-SAME: ptr [[A:%.*]], i64 [[N:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
-; CHECK-NEXT:    [[TMP0:%.*]] = shl i64 [[N]], 3
-; CHECK-NEXT:    [[TMP1:%.*]] = add i64 [[TMP0]], -8
-; CHECK-NEXT:    [[TMP2:%.*]] = lshr i64 [[TMP1]], 3
-; CHECK-NEXT:    [[TMP3:%.*]] = mul i64 [[TMP2]], 24
-; CHECK-NEXT:    [[TMP4:%.*]] = add i64 [[TMP3]], 24
+; CHECK-NEXT:    [[TMP4:%.*]] = mul i64 [[N]], 24
 ; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[TMP4]]
 ; CHECK-NEXT:    br label %[[FOR_BODY:.*]]
 ; CHECK:       [[FOR_BODY]]:
@@ -89,11 +80,7 @@ define void @opposite_step_no_call(ptr %a, i64 %n) {
 ; CHECK-SAME: ptr [[A:%.*]], i64 [[N:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
 ; CHECK-NEXT:    [[BYTES:%.*]] = mul i64 [[N]], 24
-; CHECK-NEXT:    [[TMP0:%.*]] = add nsw i64 [[BYTES]], -24
-; CHECK-NEXT:    [[TMP1:%.*]] = udiv i64 [[TMP0]], 24
-; CHECK-NEXT:    [[TMP2:%.*]] = mul nuw i64 [[TMP1]], 24
-; CHECK-NEXT:    [[TMP3:%.*]] = add i64 [[TMP2]], 24
-; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[TMP3]]
+; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[BYTES]]
 ; CHECK-NEXT:    br label %[[FOR_BODY:.*]]
 ; CHECK:       [[FOR_BODY]]:
 ; CHECK-NEXT:    [[P:%.*]] = phi ptr [ [[A]], %[[ENTRY]] ], [ [[P_NEXT:%.*]], %[[FOR_BODY]] ]
@@ -125,11 +112,7 @@ define void @opposite_step_ne(ptr %a, i64 %n) {
 ; CHECK-LABEL: define void @opposite_step_ne(
 ; CHECK-SAME: ptr [[A:%.*]], i64 [[N:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
-; CHECK-NEXT:    [[TMP0:%.*]] = shl i64 [[N]], 3
-; CHECK-NEXT:    [[TMP1:%.*]] = add i64 [[TMP0]], -8
-; CHECK-NEXT:    [[TMP2:%.*]] = lshr i64 [[TMP1]], 3
-; CHECK-NEXT:    [[TMP3:%.*]] = mul i64 [[TMP2]], 24
-; CHECK-NEXT:    [[TMP4:%.*]] = add i64 [[TMP3]], 24
+; CHECK-NEXT:    [[TMP4:%.*]] = mul i64 [[N]], 24
 ; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[TMP4]]
 ; CHECK-NEXT:    br label %[[FOR_BODY:.*]]
 ; CHECK:       [[FOR_BODY]]:
@@ -164,11 +147,7 @@ define void @opposite_step_up(ptr %a, i64 %n) {
 ; CHECK-SAME: ptr [[A:%.*]], i64 [[N:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
 ; CHECK-NEXT:    [[BYTES:%.*]] = mul i64 [[N]], 24
-; CHECK-NEXT:    [[TMP0:%.*]] = shl i64 [[N]], 3
-; CHECK-NEXT:    [[TMP1:%.*]] = add i64 [[TMP0]], -8
-; CHECK-NEXT:    [[TMP2:%.*]] = lshr i64 [[TMP1]], 3
-; CHECK-NEXT:    [[TMP3:%.*]] = mul i64 [[TMP2]], 24
-; CHECK-NEXT:    [[TMP4:%.*]] = sub i64 -24, [[TMP3]]
+; CHECK-NEXT:    [[TMP4:%.*]] = mul i64 [[N]], -24
 ; CHECK-NEXT:    [[SCEVGEP:%.*]] = getelementptr i8, ptr [[A]], i64 [[TMP4]]
 ; CHECK-NEXT:    br label %[[FOR_BODY:.*]]
 ; CHECK:       [[FOR_BODY]]:
