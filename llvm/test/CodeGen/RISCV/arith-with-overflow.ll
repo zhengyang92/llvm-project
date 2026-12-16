@@ -65,3 +65,65 @@ entry:
   store i32 %calc, ptr %c
   ret i1 %ovf
 }
+
+define i1 @sadd_i8(i8 %a, i8 %b, ptr %c) nounwind {
+; RV32I-LABEL: sadd_i8:
+; RV32I:       # %bb.0: # %entry
+; RV32I-NEXT:    slli a1, a1, 24
+; RV32I-NEXT:    slli a0, a0, 24
+; RV32I-NEXT:    srai a1, a1, 24
+; RV32I-NEXT:    srai a0, a0, 24
+; RV32I-NEXT:    add a1, a0, a1
+; RV32I-NEXT:    slli a0, a1, 24
+; RV32I-NEXT:    srai a0, a0, 24
+; RV32I-NEXT:    xor a0, a0, a1
+; RV32I-NEXT:    snez a0, a0
+; RV32I-NEXT:    sb a1, 0(a2)
+; RV32I-NEXT:    ret
+entry:
+  %x = call {i8, i1} @llvm.sadd.with.overflow.i8(i8 %a, i8 %b)
+  %calc = extractvalue {i8, i1} %x, 0
+  %ovf = extractvalue {i8, i1} %x, 1
+  store i8 %calc, ptr %c
+  ret i1 %ovf
+}
+
+define i1 @ssub_i16(i16 %a, i16 %b, ptr %c) nounwind {
+; RV32I-LABEL: ssub_i16:
+; RV32I:       # %bb.0: # %entry
+; RV32I-NEXT:    slli a1, a1, 16
+; RV32I-NEXT:    slli a0, a0, 16
+; RV32I-NEXT:    srai a1, a1, 16
+; RV32I-NEXT:    srai a0, a0, 16
+; RV32I-NEXT:    sub a1, a0, a1
+; RV32I-NEXT:    slli a0, a1, 16
+; RV32I-NEXT:    srai a0, a0, 16
+; RV32I-NEXT:    xor a0, a0, a1
+; RV32I-NEXT:    snez a0, a0
+; RV32I-NEXT:    sh a1, 0(a2)
+; RV32I-NEXT:    ret
+entry:
+  %x = call {i16, i1} @llvm.ssub.with.overflow.i16(i16 %a, i16 %b)
+  %calc = extractvalue {i16, i1} %x, 0
+  %ovf = extractvalue {i16, i1} %x, 1
+  store i16 %calc, ptr %c
+  ret i1 %ovf
+}
+
+define i1 @sadd_i8_const(i8 signext %a, ptr %c) nounwind {
+; RV32I-LABEL: sadd_i8_const:
+; RV32I:       # %bb.0: # %entry
+; RV32I-NEXT:    addi a2, a0, 5
+; RV32I-NEXT:    slli a0, a2, 24
+; RV32I-NEXT:    srai a0, a0, 24
+; RV32I-NEXT:    xor a0, a0, a2
+; RV32I-NEXT:    snez a0, a0
+; RV32I-NEXT:    sb a2, 0(a1)
+; RV32I-NEXT:    ret
+entry:
+  %x = call {i8, i1} @llvm.sadd.with.overflow.i8(i8 %a, i8 5)
+  %calc = extractvalue {i8, i1} %x, 0
+  %ovf = extractvalue {i8, i1} %x, 1
+  store i8 %calc, ptr %c
+  ret i1 %ovf
+}
