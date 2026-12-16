@@ -13,8 +13,7 @@
 define i1 @slt(iXLen %x) {
 ; CHECK-LABEL: slt:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a0, 5
-; CHECK-NEXT:    slti a0, a0, 20
+; CHECK-NEXT:    slti a0, a0, 15
 ; CHECK-NEXT:    ret
   %a = add nsw iXLen %x, 5
   %c = icmp slt iXLen %a, 20
@@ -24,8 +23,7 @@ define i1 @slt(iXLen %x) {
 define i1 @sle(iXLen %x) {
 ; CHECK-LABEL: sle:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a0, -64
-; CHECK-NEXT:    slti a0, a0, 1
+; CHECK-NEXT:    slti a0, a0, 65
 ; CHECK-NEXT:    ret
   %a = add nsw iXLen %x, -64
   %c = icmp sle iXLen %a, 0
@@ -35,8 +33,7 @@ define i1 @sle(iXLen %x) {
 define i1 @sgt(iXLen %x) {
 ; CHECK-LABEL: sgt:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a0, 5
-; CHECK-NEXT:    slti a0, a0, 21
+; CHECK-NEXT:    slti a0, a0, 16
 ; CHECK-NEXT:    xori a0, a0, 1
 ; CHECK-NEXT:    ret
   %a = add nsw iXLen %x, 5
@@ -49,8 +46,7 @@ define i1 @slt_known_bits(iXLen %x) {
 ; CHECK-LABEL: slt_known_bits:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    zext.b a0, a0
-; CHECK-NEXT:    addi a0, a0, 5
-; CHECK-NEXT:    slti a0, a0, 20
+; CHECK-NEXT:    slti a0, a0, 15
 ; CHECK-NEXT:    ret
   %m = and iXLen %x, 255
   %a = add iXLen %m, 5
@@ -62,9 +58,9 @@ define i1 @slt_known_bits(iXLen %x) {
 define iXLen @slt_multiuse(iXLen %x) {
 ; CHECK-LABEL: slt_multiuse:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi a0, a0, 5
-; CHECK-NEXT:    slti a1, a0, 20
+; CHECK-NEXT:    slti a1, a0, 15
 ; CHECK-NEXT:    add a0, a0, a1
+; CHECK-NEXT:    addi a0, a0, 5
 ; CHECK-NEXT:    ret
   %a = add nsw iXLen %x, 5
   %c = icmp slt iXLen %a, 20
@@ -98,8 +94,7 @@ define iXLen @select_slt_zero(iXLen %x, iXLen %y, iXLen %z) {
 ;
 ; RV32ZICOND-LABEL: select_slt_zero:
 ; RV32ZICOND:       # %bb.0:
-; RV32ZICOND-NEXT:    addi a0, a0, -64
-; RV32ZICOND-NEXT:    srli a0, a0, 31
+; RV32ZICOND-NEXT:    slti a0, a0, 64
 ; RV32ZICOND-NEXT:    czero.nez a2, a2, a0
 ; RV32ZICOND-NEXT:    czero.eqz a0, a1, a0
 ; RV32ZICOND-NEXT:    or a0, a0, a2
@@ -107,8 +102,7 @@ define iXLen @select_slt_zero(iXLen %x, iXLen %y, iXLen %z) {
 ;
 ; RV64ZICOND-LABEL: select_slt_zero:
 ; RV64ZICOND:       # %bb.0:
-; RV64ZICOND-NEXT:    addi a0, a0, -64
-; RV64ZICOND-NEXT:    srli a0, a0, 63
+; RV64ZICOND-NEXT:    slti a0, a0, 64
 ; RV64ZICOND-NEXT:    czero.nez a2, a2, a0
 ; RV64ZICOND-NEXT:    czero.eqz a0, a1, a0
 ; RV64ZICOND-NEXT:    or a0, a0, a2
@@ -177,9 +171,8 @@ define i8 @sadd_sat_i8(i8 %x, i8 %y) nounwind {
 ; RV32ZICOND-NEXT:    slti a1, a0, 127
 ; RV32ZICOND-NEXT:    addi a0, a0, -127
 ; RV32ZICOND-NEXT:    czero.eqz a0, a0, a1
-; RV32ZICOND-NEXT:    addi a1, a0, 127
+; RV32ZICOND-NEXT:    slti a1, a0, -254
 ; RV32ZICOND-NEXT:    addi a0, a0, 255
-; RV32ZICOND-NEXT:    slti a1, a1, -127
 ; RV32ZICOND-NEXT:    czero.nez a0, a0, a1
 ; RV32ZICOND-NEXT:    addi a0, a0, -128
 ; RV32ZICOND-NEXT:    ret
@@ -194,9 +187,8 @@ define i8 @sadd_sat_i8(i8 %x, i8 %y) nounwind {
 ; RV64ZICOND-NEXT:    slti a1, a0, 127
 ; RV64ZICOND-NEXT:    addi a0, a0, -127
 ; RV64ZICOND-NEXT:    czero.eqz a0, a0, a1
-; RV64ZICOND-NEXT:    addi a1, a0, 127
+; RV64ZICOND-NEXT:    slti a1, a0, -254
 ; RV64ZICOND-NEXT:    addi a0, a0, 255
-; RV64ZICOND-NEXT:    slti a1, a1, -127
 ; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
 ; RV64ZICOND-NEXT:    addi a0, a0, -128
 ; RV64ZICOND-NEXT:    ret
@@ -259,9 +251,8 @@ define i8 @ssub_sat_i8(i8 %x, i8 %y) nounwind {
 ; RV32ZICOND-NEXT:    slti a1, a0, 127
 ; RV32ZICOND-NEXT:    addi a0, a0, -127
 ; RV32ZICOND-NEXT:    czero.eqz a0, a0, a1
-; RV32ZICOND-NEXT:    addi a1, a0, 127
+; RV32ZICOND-NEXT:    slti a1, a0, -254
 ; RV32ZICOND-NEXT:    addi a0, a0, 255
-; RV32ZICOND-NEXT:    slti a1, a1, -127
 ; RV32ZICOND-NEXT:    czero.nez a0, a0, a1
 ; RV32ZICOND-NEXT:    addi a0, a0, -128
 ; RV32ZICOND-NEXT:    ret
@@ -276,9 +267,8 @@ define i8 @ssub_sat_i8(i8 %x, i8 %y) nounwind {
 ; RV64ZICOND-NEXT:    slti a1, a0, 127
 ; RV64ZICOND-NEXT:    addi a0, a0, -127
 ; RV64ZICOND-NEXT:    czero.eqz a0, a0, a1
-; RV64ZICOND-NEXT:    addi a1, a0, 127
+; RV64ZICOND-NEXT:    slti a1, a0, -254
 ; RV64ZICOND-NEXT:    addi a0, a0, 255
-; RV64ZICOND-NEXT:    slti a1, a1, -127
 ; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
 ; RV64ZICOND-NEXT:    addi a0, a0, -128
 ; RV64ZICOND-NEXT:    ret
@@ -340,9 +330,8 @@ define signext i32 @clamp_i32(i32 signext %x) nounwind {
 ; RV64ZICOND-NEXT:    slti a1, a0, 127
 ; RV64ZICOND-NEXT:    addi a0, a0, -127
 ; RV64ZICOND-NEXT:    czero.eqz a0, a0, a1
-; RV64ZICOND-NEXT:    addi a1, a0, 127
+; RV64ZICOND-NEXT:    slti a1, a0, -254
 ; RV64ZICOND-NEXT:    addi a0, a0, 255
-; RV64ZICOND-NEXT:    slti a1, a1, -127
 ; RV64ZICOND-NEXT:    czero.nez a0, a0, a1
 ; RV64ZICOND-NEXT:    addi a0, a0, -128
 ; RV64ZICOND-NEXT:    ret
