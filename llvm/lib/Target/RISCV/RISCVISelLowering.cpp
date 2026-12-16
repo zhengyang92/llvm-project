@@ -435,9 +435,16 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
   } else if (Subtarget.hasStdExtP() && Subtarget.is64Bit()) {
     setOperationAction({ISD::SADDSAT, ISD::SSUBSAT, ISD::UADDSAT, ISD::USUBSAT},
                        MVT::i32, Custom);
-  } else if (!Subtarget.hasStdExtZbb() && Subtarget.is64Bit()) {
-    setOperationAction({ISD::SADDSAT, ISD::SSUBSAT, ISD::UADDSAT, ISD::USUBSAT},
-                       MVT::i32, Custom);
+  } else if (!Subtarget.hasStdExtZbb()) {
+    if (Subtarget.is64Bit())
+      setOperationAction(
+          {ISD::SADDSAT, ISD::SSUBSAT, ISD::UADDSAT, ISD::USUBSAT}, MVT::i32,
+          Custom);
+    // The default promotion of SADDSAT/SSUBSAT clamps with smin and smax,
+    // which are two compares and selects without Zbb. Expand to SADDO/SSUBO
+    // and one select instead, like i32.
+    setOperationAction({ISD::SADDSAT, ISD::SSUBSAT, ISD::SADDO, ISD::SSUBO},
+                       {MVT::i8, MVT::i16}, Custom);
   }
 
   if ((Subtarget.hasStdExtP() || Subtarget.hasVendorXqcia()) &&
@@ -18169,25 +18176,26 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
   }
   case ISD::SADDO:
   case ISD::SSUBO: {
-    assert(N->getValueType(0) == MVT::i32 && Subtarget.is64Bit() &&
-           "Unexpected custom legalisation");
+    EVT VT = N->getValueType(0);
+    MVT XLenVT = Subtarget.getXLenVT();
+    assert(VT.bitsLT(XLenVT) && "Unexpected custom legalisation");
 
     // This is similar to the default legalization, but we return the
     // sext_inreg instead of the add/sub.
     bool IsAdd = N->getOpcode() == ISD::SADDO;
-    SDValue LHS = DAG.getNode(ISD::SIGN_EXTEND, DL, MVT::i64, N->getOperand(0));
-    SDValue RHS = DAG.getNode(ISD::SIGN_EXTEND, DL, MVT::i64, N->getOperand(1));
-    SDValue Op =
-        DAG.getNode(IsAdd ? ISD::ADD : ISD::SUB, DL, MVT::i64, LHS, RHS);
-    SDValue Res = DAG.getNode(ISD::SIGN_EXTEND_INREG, DL, MVT::i64, Op,
-                              DAG.getValueType(MVT::i32));
+    SDValue LHS = DAG.getNode(ISD::SIGN_EXTEND, DL, XLenVT, N->getOperand(0));
+    SDValue RHS = DAG.getNode(ISD::SIGN_EXTEND, DL, XLenVT, N->getOperand(1));
+    SDValue Op = DAG.getNode(IsAdd ? ISD::ADD : ISD::SUB, DL, XLenVT, LHS, RHS);
+    SDValue Res = DAG.getNode(ISD::SIGN_EXTEND_INREG, DL, XLenVT, Op,
+                              DAG.getValueType(VT));
 
     SDValue Overflow;
 
-    // If the RHS is a constant, we can simplify ConditionRHS below. Otherwise
-    // use the default legalization.
-    if (IsAdd && isa<ConstantSDNode>(N->getOperand(1))) {
-      SDValue Zero = DAG.getConstant(0, DL, MVT::i64);
+    // If the RHS is a constant, we can simplify ConditionRHS below. Only do
+    // this for i32, where the sext_inreg is an ADDIW that leaves Op unused.
+    // Otherwise use the default legalization.
+    if (IsAdd && VT == MVT::i32 && isa<ConstantSDNode>(N->getOperand(1))) {
+      SDValue Zero = DAG.getConstant(0, DL, XLenVT);
 
       // For an addition, the result should be less than one of the operands
       // (LHS) if and only if the other operand (RHS) is negative, otherwise
@@ -18203,7 +18211,7 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
       Overflow = DAG.getSetCC(DL, N->getValueType(1), Res, Op, ISD::SETNE);
     }
 
-    Results.push_back(DAG.getNode(ISD::TRUNCATE, DL, MVT::i32, Res));
+    Results.push_back(DAG.getNode(ISD::TRUNCATE, DL, VT, Res));
     Results.push_back(Overflow);
     return;
   }
@@ -18250,7 +18258,7 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
   case ISD::USUBSAT:
   case ISD::SADDSAT:
   case ISD::SSUBSAT: {
-    assert(N->getValueType(0) == MVT::i32 && Subtarget.is64Bit() &&
+    assert(N->getValueType(0).bitsLT(Subtarget.getXLenVT()) &&
            "Unexpected custom legalisation");
 
     if (Subtarget.hasStdExtP()) {

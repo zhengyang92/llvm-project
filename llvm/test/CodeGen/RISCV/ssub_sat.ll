@@ -150,40 +150,28 @@ define i64 @func2(i64 %x, i64 %y) nounwind {
 define signext i16 @func16(i16 signext %x, i16 signext %y) nounwind {
 ; RV32I-LABEL: func16:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a2, 8
-; RV32I-NEXT:    sub a0, a0, a1
-; RV32I-NEXT:    addi a1, a2, -1
-; RV32I-NEXT:    bge a0, a1, .LBB2_3
+; RV32I-NEXT:    sub a2, a0, a1
+; RV32I-NEXT:    slli a1, a2, 16
+; RV32I-NEXT:    srai a0, a1, 16
+; RV32I-NEXT:    beq a0, a2, .LBB2_2
 ; RV32I-NEXT:  # %bb.1:
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    bge a1, a0, .LBB2_4
-; RV32I-NEXT:  .LBB2_2:
-; RV32I-NEXT:    ret
-; RV32I-NEXT:  .LBB2_3:
-; RV32I-NEXT:    mv a0, a1
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    blt a1, a0, .LBB2_2
-; RV32I-NEXT:  .LBB2_4:
+; RV32I-NEXT:    srai a1, a1, 31
 ; RV32I-NEXT:    lui a0, 1048568
+; RV32I-NEXT:    xor a0, a1, a0
+; RV32I-NEXT:  .LBB2_2:
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: func16:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    lui a2, 8
-; RV64I-NEXT:    sub a0, a0, a1
-; RV64I-NEXT:    addi a1, a2, -1
-; RV64I-NEXT:    bge a0, a1, .LBB2_3
+; RV64I-NEXT:    sub a2, a0, a1
+; RV64I-NEXT:    slli a1, a2, 48
+; RV64I-NEXT:    srai a0, a1, 48
+; RV64I-NEXT:    beq a0, a2, .LBB2_2
 ; RV64I-NEXT:  # %bb.1:
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    bge a1, a0, .LBB2_4
-; RV64I-NEXT:  .LBB2_2:
-; RV64I-NEXT:    ret
-; RV64I-NEXT:  .LBB2_3:
-; RV64I-NEXT:    mv a0, a1
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    blt a1, a0, .LBB2_2
-; RV64I-NEXT:  .LBB2_4:
+; RV64I-NEXT:    srai a1, a1, 63
 ; RV64I-NEXT:    lui a0, 1048568
+; RV64I-NEXT:    xor a0, a1, a0
+; RV64I-NEXT:  .LBB2_2:
 ; RV64I-NEXT:    ret
 ;
 ; RV32IZbb-LABEL: func16:
@@ -208,34 +196,30 @@ define signext i16 @func16(i16 signext %x, i16 signext %y) nounwind {
 ;
 ; RV32IZicond-LABEL: func16:
 ; RV32IZicond:       # %bb.0:
-; RV32IZicond-NEXT:    lui a2, 8
 ; RV32IZicond-NEXT:    sub a0, a0, a1
-; RV32IZicond-NEXT:    addi a2, a2, -1
-; RV32IZicond-NEXT:    slt a1, a0, a2
-; RV32IZicond-NEXT:    czero.eqz a0, a0, a1
-; RV32IZicond-NEXT:    czero.nez a1, a2, a1
-; RV32IZicond-NEXT:    or a0, a0, a1
-; RV32IZicond-NEXT:    lui a1, 1048568
-; RV32IZicond-NEXT:    slt a2, a1, a0
-; RV32IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV32IZicond-NEXT:    czero.nez a1, a1, a2
-; RV32IZicond-NEXT:    or a0, a0, a1
+; RV32IZicond-NEXT:    slli a1, a0, 16
+; RV32IZicond-NEXT:    srai a2, a1, 16
+; RV32IZicond-NEXT:    srai a1, a1, 31
+; RV32IZicond-NEXT:    lui a3, 1048568
+; RV32IZicond-NEXT:    xor a0, a2, a0
+; RV32IZicond-NEXT:    xor a1, a1, a3
+; RV32IZicond-NEXT:    czero.nez a2, a2, a0
+; RV32IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV32IZicond-NEXT:    or a0, a0, a2
 ; RV32IZicond-NEXT:    ret
 ;
 ; RV64IZicond-LABEL: func16:
 ; RV64IZicond:       # %bb.0:
-; RV64IZicond-NEXT:    lui a2, 8
 ; RV64IZicond-NEXT:    sub a0, a0, a1
-; RV64IZicond-NEXT:    addi a2, a2, -1
-; RV64IZicond-NEXT:    slt a1, a0, a2
-; RV64IZicond-NEXT:    czero.eqz a0, a0, a1
-; RV64IZicond-NEXT:    czero.nez a1, a2, a1
-; RV64IZicond-NEXT:    or a0, a0, a1
-; RV64IZicond-NEXT:    lui a1, 1048568
-; RV64IZicond-NEXT:    slt a2, a1, a0
-; RV64IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV64IZicond-NEXT:    czero.nez a1, a1, a2
-; RV64IZicond-NEXT:    or a0, a0, a1
+; RV64IZicond-NEXT:    slli a1, a0, 48
+; RV64IZicond-NEXT:    srai a2, a1, 48
+; RV64IZicond-NEXT:    srai a1, a1, 63
+; RV64IZicond-NEXT:    lui a3, 1048568
+; RV64IZicond-NEXT:    xor a0, a2, a0
+; RV64IZicond-NEXT:    xor a1, a1, a3
+; RV64IZicond-NEXT:    czero.nez a2, a2, a0
+; RV64IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV64IZicond-NEXT:    or a0, a0, a2
 ; RV64IZicond-NEXT:    ret
   %tmp = call i16 @llvm.ssub.sat.i16(i16 %x, i16 %y);
   ret i16 %tmp;
@@ -244,38 +228,26 @@ define signext i16 @func16(i16 signext %x, i16 signext %y) nounwind {
 define signext i8 @func8(i8 signext %x, i8 signext %y) nounwind {
 ; RV32I-LABEL: func8:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    sub a0, a0, a1
-; RV32I-NEXT:    li a1, 127
-; RV32I-NEXT:    bge a0, a1, .LBB3_3
+; RV32I-NEXT:    sub a2, a0, a1
+; RV32I-NEXT:    slli a1, a2, 24
+; RV32I-NEXT:    srai a0, a1, 24
+; RV32I-NEXT:    beq a0, a2, .LBB3_2
 ; RV32I-NEXT:  # %bb.1:
-; RV32I-NEXT:    li a1, -128
-; RV32I-NEXT:    bge a1, a0, .LBB3_4
+; RV32I-NEXT:    srai a1, a1, 31
+; RV32I-NEXT:    xori a0, a1, -128
 ; RV32I-NEXT:  .LBB3_2:
-; RV32I-NEXT:    ret
-; RV32I-NEXT:  .LBB3_3:
-; RV32I-NEXT:    li a0, 127
-; RV32I-NEXT:    li a1, -128
-; RV32I-NEXT:    blt a1, a0, .LBB3_2
-; RV32I-NEXT:  .LBB3_4:
-; RV32I-NEXT:    li a0, -128
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: func8:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    sub a0, a0, a1
-; RV64I-NEXT:    li a1, 127
-; RV64I-NEXT:    bge a0, a1, .LBB3_3
+; RV64I-NEXT:    sub a2, a0, a1
+; RV64I-NEXT:    slli a1, a2, 56
+; RV64I-NEXT:    srai a0, a1, 56
+; RV64I-NEXT:    beq a0, a2, .LBB3_2
 ; RV64I-NEXT:  # %bb.1:
-; RV64I-NEXT:    li a1, -128
-; RV64I-NEXT:    bge a1, a0, .LBB3_4
+; RV64I-NEXT:    srai a1, a1, 63
+; RV64I-NEXT:    xori a0, a1, -128
 ; RV64I-NEXT:  .LBB3_2:
-; RV64I-NEXT:    ret
-; RV64I-NEXT:  .LBB3_3:
-; RV64I-NEXT:    li a0, 127
-; RV64I-NEXT:    li a1, -128
-; RV64I-NEXT:    blt a1, a0, .LBB3_2
-; RV64I-NEXT:  .LBB3_4:
-; RV64I-NEXT:    li a0, -128
 ; RV64I-NEXT:    ret
 ;
 ; RV32IZbb-LABEL: func8:
@@ -299,27 +271,27 @@ define signext i8 @func8(i8 signext %x, i8 signext %y) nounwind {
 ; RV32IZicond-LABEL: func8:
 ; RV32IZicond:       # %bb.0:
 ; RV32IZicond-NEXT:    sub a0, a0, a1
-; RV32IZicond-NEXT:    slti a1, a0, 127
-; RV32IZicond-NEXT:    addi a0, a0, -127
-; RV32IZicond-NEXT:    czero.eqz a0, a0, a1
-; RV32IZicond-NEXT:    addi a1, a0, 127
-; RV32IZicond-NEXT:    addi a0, a0, 255
-; RV32IZicond-NEXT:    slti a1, a1, -127
-; RV32IZicond-NEXT:    czero.nez a0, a0, a1
-; RV32IZicond-NEXT:    addi a0, a0, -128
+; RV32IZicond-NEXT:    slli a1, a0, 24
+; RV32IZicond-NEXT:    srai a2, a1, 24
+; RV32IZicond-NEXT:    srai a1, a1, 31
+; RV32IZicond-NEXT:    xor a0, a2, a0
+; RV32IZicond-NEXT:    xori a1, a1, -128
+; RV32IZicond-NEXT:    czero.nez a2, a2, a0
+; RV32IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV32IZicond-NEXT:    or a0, a0, a2
 ; RV32IZicond-NEXT:    ret
 ;
 ; RV64IZicond-LABEL: func8:
 ; RV64IZicond:       # %bb.0:
 ; RV64IZicond-NEXT:    sub a0, a0, a1
-; RV64IZicond-NEXT:    slti a1, a0, 127
-; RV64IZicond-NEXT:    addi a0, a0, -127
-; RV64IZicond-NEXT:    czero.eqz a0, a0, a1
-; RV64IZicond-NEXT:    addi a1, a0, 127
-; RV64IZicond-NEXT:    addi a0, a0, 255
-; RV64IZicond-NEXT:    slti a1, a1, -127
-; RV64IZicond-NEXT:    czero.nez a0, a0, a1
-; RV64IZicond-NEXT:    addi a0, a0, -128
+; RV64IZicond-NEXT:    slli a1, a0, 56
+; RV64IZicond-NEXT:    srai a2, a1, 56
+; RV64IZicond-NEXT:    srai a1, a1, 63
+; RV64IZicond-NEXT:    xor a0, a2, a0
+; RV64IZicond-NEXT:    xori a1, a1, -128
+; RV64IZicond-NEXT:    czero.nez a2, a2, a0
+; RV64IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV64IZicond-NEXT:    or a0, a0, a2
 ; RV64IZicond-NEXT:    ret
   %tmp = call i8 @llvm.ssub.sat.i8(i8 %x, i8 %y);
   ret i8 %tmp;
@@ -412,40 +384,24 @@ define signext i4 @func3(i4 signext %x, i4 signext %y) nounwind {
 define signext i16 @func16_const(i16 signext %x) nounwind {
 ; RV32I-LABEL: func16_const:
 ; RV32I:       # %bb.0:
-; RV32I-NEXT:    lui a1, 8
-; RV32I-NEXT:    addi a0, a0, -100
-; RV32I-NEXT:    addi a1, a1, -1
-; RV32I-NEXT:    bge a0, a1, .LBB5_3
+; RV32I-NEXT:    addi a1, a0, -100
+; RV32I-NEXT:    slli a0, a1, 16
+; RV32I-NEXT:    srai a0, a0, 16
+; RV32I-NEXT:    beq a0, a1, .LBB5_2
 ; RV32I-NEXT:  # %bb.1:
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    bge a1, a0, .LBB5_4
-; RV32I-NEXT:  .LBB5_2:
-; RV32I-NEXT:    ret
-; RV32I-NEXT:  .LBB5_3:
-; RV32I-NEXT:    mv a0, a1
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    blt a1, a0, .LBB5_2
-; RV32I-NEXT:  .LBB5_4:
 ; RV32I-NEXT:    lui a0, 1048568
+; RV32I-NEXT:  .LBB5_2:
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: func16_const:
 ; RV64I:       # %bb.0:
-; RV64I-NEXT:    lui a1, 8
-; RV64I-NEXT:    addi a0, a0, -100
-; RV64I-NEXT:    addi a1, a1, -1
-; RV64I-NEXT:    bge a0, a1, .LBB5_3
+; RV64I-NEXT:    addi a1, a0, -100
+; RV64I-NEXT:    slli a0, a1, 48
+; RV64I-NEXT:    srai a0, a0, 48
+; RV64I-NEXT:    beq a0, a1, .LBB5_2
 ; RV64I-NEXT:  # %bb.1:
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    bge a1, a0, .LBB5_4
-; RV64I-NEXT:  .LBB5_2:
-; RV64I-NEXT:    ret
-; RV64I-NEXT:  .LBB5_3:
-; RV64I-NEXT:    mv a0, a1
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    blt a1, a0, .LBB5_2
-; RV64I-NEXT:  .LBB5_4:
 ; RV64I-NEXT:    lui a0, 1048568
+; RV64I-NEXT:  .LBB5_2:
 ; RV64I-NEXT:    ret
 ;
 ; RV32IZbb-LABEL: func16_const:
@@ -470,34 +426,26 @@ define signext i16 @func16_const(i16 signext %x) nounwind {
 ;
 ; RV32IZicond-LABEL: func16_const:
 ; RV32IZicond:       # %bb.0:
-; RV32IZicond-NEXT:    lui a1, 8
-; RV32IZicond-NEXT:    addi a0, a0, -100
-; RV32IZicond-NEXT:    addi a1, a1, -1
-; RV32IZicond-NEXT:    slt a2, a0, a1
-; RV32IZicond-NEXT:    czero.nez a1, a1, a2
-; RV32IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV32IZicond-NEXT:    or a0, a0, a1
 ; RV32IZicond-NEXT:    lui a1, 1048568
-; RV32IZicond-NEXT:    slt a2, a1, a0
-; RV32IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV32IZicond-NEXT:    czero.nez a1, a1, a2
-; RV32IZicond-NEXT:    or a0, a0, a1
+; RV32IZicond-NEXT:    addi a0, a0, -100
+; RV32IZicond-NEXT:    slli a2, a0, 16
+; RV32IZicond-NEXT:    srai a2, a2, 16
+; RV32IZicond-NEXT:    xor a0, a2, a0
+; RV32IZicond-NEXT:    czero.nez a2, a2, a0
+; RV32IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV32IZicond-NEXT:    or a0, a0, a2
 ; RV32IZicond-NEXT:    ret
 ;
 ; RV64IZicond-LABEL: func16_const:
 ; RV64IZicond:       # %bb.0:
-; RV64IZicond-NEXT:    lui a1, 8
-; RV64IZicond-NEXT:    addi a0, a0, -100
-; RV64IZicond-NEXT:    addi a1, a1, -1
-; RV64IZicond-NEXT:    slt a2, a0, a1
-; RV64IZicond-NEXT:    czero.nez a1, a1, a2
-; RV64IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV64IZicond-NEXT:    or a0, a0, a1
 ; RV64IZicond-NEXT:    lui a1, 1048568
-; RV64IZicond-NEXT:    slt a2, a1, a0
-; RV64IZicond-NEXT:    czero.eqz a0, a0, a2
-; RV64IZicond-NEXT:    czero.nez a1, a1, a2
-; RV64IZicond-NEXT:    or a0, a0, a1
+; RV64IZicond-NEXT:    addi a0, a0, -100
+; RV64IZicond-NEXT:    slli a2, a0, 48
+; RV64IZicond-NEXT:    srai a2, a2, 48
+; RV64IZicond-NEXT:    xor a0, a2, a0
+; RV64IZicond-NEXT:    czero.nez a2, a2, a0
+; RV64IZicond-NEXT:    czero.eqz a0, a1, a0
+; RV64IZicond-NEXT:    or a0, a0, a2
 ; RV64IZicond-NEXT:    ret
   %tmp = call i16 @llvm.ssub.sat.i16(i16 %x, i16 100)
   ret i16 %tmp

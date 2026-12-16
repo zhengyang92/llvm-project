@@ -116,21 +116,15 @@ define i16 @func16(i16 %x, i16 %y, i16 %z) nounwind {
 ; RV32I-NEXT:    srai a0, a0, 16
 ; RV32I-NEXT:    slli a1, a1, 16
 ; RV32I-NEXT:    srai a1, a1, 16
-; RV32I-NEXT:    lui a2, 8
-; RV32I-NEXT:    add a0, a0, a1
-; RV32I-NEXT:    addi a1, a2, -1
-; RV32I-NEXT:    bge a0, a1, .LBB2_3
+; RV32I-NEXT:    add a2, a0, a1
+; RV32I-NEXT:    slli a1, a2, 16
+; RV32I-NEXT:    srai a0, a1, 16
+; RV32I-NEXT:    beq a0, a2, .LBB2_2
 ; RV32I-NEXT:  # %bb.1:
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    bge a1, a0, .LBB2_4
-; RV32I-NEXT:  .LBB2_2:
-; RV32I-NEXT:    ret
-; RV32I-NEXT:  .LBB2_3:
-; RV32I-NEXT:    mv a0, a1
-; RV32I-NEXT:    lui a1, 1048568
-; RV32I-NEXT:    blt a1, a0, .LBB2_2
-; RV32I-NEXT:  .LBB2_4:
+; RV32I-NEXT:    srai a1, a1, 31
 ; RV32I-NEXT:    lui a0, 1048568
+; RV32I-NEXT:    xor a0, a1, a0
+; RV32I-NEXT:  .LBB2_2:
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: func16:
@@ -140,21 +134,15 @@ define i16 @func16(i16 %x, i16 %y, i16 %z) nounwind {
 ; RV64I-NEXT:    srai a0, a0, 48
 ; RV64I-NEXT:    slli a1, a1, 48
 ; RV64I-NEXT:    srai a1, a1, 48
-; RV64I-NEXT:    lui a2, 8
-; RV64I-NEXT:    add a0, a0, a1
-; RV64I-NEXT:    addi a1, a2, -1
-; RV64I-NEXT:    bge a0, a1, .LBB2_3
+; RV64I-NEXT:    add a2, a0, a1
+; RV64I-NEXT:    slli a1, a2, 48
+; RV64I-NEXT:    srai a0, a1, 48
+; RV64I-NEXT:    beq a0, a2, .LBB2_2
 ; RV64I-NEXT:  # %bb.1:
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    bge a1, a0, .LBB2_4
-; RV64I-NEXT:  .LBB2_2:
-; RV64I-NEXT:    ret
-; RV64I-NEXT:  .LBB2_3:
-; RV64I-NEXT:    mv a0, a1
-; RV64I-NEXT:    lui a1, 1048568
-; RV64I-NEXT:    blt a1, a0, .LBB2_2
-; RV64I-NEXT:  .LBB2_4:
+; RV64I-NEXT:    srai a1, a1, 63
 ; RV64I-NEXT:    lui a0, 1048568
+; RV64I-NEXT:    xor a0, a1, a0
+; RV64I-NEXT:  .LBB2_2:
 ; RV64I-NEXT:    ret
 ;
 ; RV32IZbb-LABEL: func16:
@@ -195,20 +183,14 @@ define i8 @func8(i8 %x, i8 %y, i8 %z) nounwind {
 ; RV32I-NEXT:    srai a0, a0, 24
 ; RV32I-NEXT:    slli a1, a1, 24
 ; RV32I-NEXT:    srai a1, a1, 24
-; RV32I-NEXT:    add a0, a0, a1
-; RV32I-NEXT:    li a1, 127
-; RV32I-NEXT:    bge a0, a1, .LBB3_3
+; RV32I-NEXT:    add a2, a0, a1
+; RV32I-NEXT:    slli a1, a2, 24
+; RV32I-NEXT:    srai a0, a1, 24
+; RV32I-NEXT:    beq a0, a2, .LBB3_2
 ; RV32I-NEXT:  # %bb.1:
-; RV32I-NEXT:    li a1, -128
-; RV32I-NEXT:    bge a1, a0, .LBB3_4
+; RV32I-NEXT:    srai a1, a1, 31
+; RV32I-NEXT:    xori a0, a1, -128
 ; RV32I-NEXT:  .LBB3_2:
-; RV32I-NEXT:    ret
-; RV32I-NEXT:  .LBB3_3:
-; RV32I-NEXT:    li a0, 127
-; RV32I-NEXT:    li a1, -128
-; RV32I-NEXT:    blt a1, a0, .LBB3_2
-; RV32I-NEXT:  .LBB3_4:
-; RV32I-NEXT:    li a0, -128
 ; RV32I-NEXT:    ret
 ;
 ; RV64I-LABEL: func8:
@@ -218,20 +200,14 @@ define i8 @func8(i8 %x, i8 %y, i8 %z) nounwind {
 ; RV64I-NEXT:    srai a0, a0, 56
 ; RV64I-NEXT:    slli a1, a1, 56
 ; RV64I-NEXT:    srai a1, a1, 56
-; RV64I-NEXT:    add a0, a0, a1
-; RV64I-NEXT:    li a1, 127
-; RV64I-NEXT:    bge a0, a1, .LBB3_3
+; RV64I-NEXT:    add a2, a0, a1
+; RV64I-NEXT:    slli a1, a2, 56
+; RV64I-NEXT:    srai a0, a1, 56
+; RV64I-NEXT:    beq a0, a2, .LBB3_2
 ; RV64I-NEXT:  # %bb.1:
-; RV64I-NEXT:    li a1, -128
-; RV64I-NEXT:    bge a1, a0, .LBB3_4
+; RV64I-NEXT:    srai a1, a1, 63
+; RV64I-NEXT:    xori a0, a1, -128
 ; RV64I-NEXT:  .LBB3_2:
-; RV64I-NEXT:    ret
-; RV64I-NEXT:  .LBB3_3:
-; RV64I-NEXT:    li a0, 127
-; RV64I-NEXT:    li a1, -128
-; RV64I-NEXT:    blt a1, a0, .LBB3_2
-; RV64I-NEXT:  .LBB3_4:
-; RV64I-NEXT:    li a0, -128
 ; RV64I-NEXT:    ret
 ;
 ; RV32IZbb-LABEL: func8:
