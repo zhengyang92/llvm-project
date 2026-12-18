@@ -2075,6 +2075,51 @@ TEST_F(PatternMatchTest, MinMaxIntrinsics) {
                   .match(IRB.CreateBinaryIntrinsic(Intrinsic::smax, L, R)));
 }
 
+TEST_F(PatternMatchTest, PointerMinMax) {
+  Value *L = IRB.CreateAlloca(IRB.getInt8Ty());
+  Value *R = IRB.CreateAlloca(IRB.getInt8Ty());
+  Value *MatchL, *MatchR;
+
+  // Test UGT and UGE, capturing either operand.
+  EXPECT_TRUE(m_c_PtrUMax(m_Specific(L), m_Value(MatchR))
+                  .match(IRB.CreateSelect(IRB.CreateICmpUGT(L, R), L, R)));
+  EXPECT_EQ(R, MatchR);
+  EXPECT_TRUE(m_c_PtrUMax(m_Specific(R), m_Value(MatchL))
+                  .match(IRB.CreateSelect(IRB.CreateICmpUGE(L, R), L, R)));
+  EXPECT_EQ(L, MatchL);
+
+  // Test compares whose operands are swapped relative to the select.
+  EXPECT_TRUE(m_c_PtrUMax(m_Specific(L), m_Specific(R))
+                  .match(IRB.CreateSelect(IRB.CreateICmpULT(L, R), R, L)));
+  EXPECT_TRUE(m_c_PtrUMax(m_Specific(L), m_Specific(R))
+                  .match(IRB.CreateSelect(IRB.CreateICmpULE(R, L), L, R)));
+
+  // Test ULT and ULE.
+  EXPECT_TRUE(m_c_PtrUMin(m_Specific(R), m_Value(MatchL))
+                  .match(IRB.CreateSelect(IRB.CreateICmpULT(L, R), L, R)));
+  EXPECT_EQ(L, MatchL);
+  EXPECT_TRUE(m_c_PtrUMin(m_Specific(L), m_Specific(R))
+                  .match(IRB.CreateSelect(IRB.CreateICmpUGE(L, R), R, L)));
+
+  // Test no match on the other operation, signed compares and unrelated
+  // arms.
+  EXPECT_FALSE(m_c_PtrUMax(m_Value(), m_Value())
+                   .match(IRB.CreateSelect(IRB.CreateICmpULT(L, R), L, R)));
+  EXPECT_FALSE(m_c_PtrUMin(m_Value(), m_Value())
+                   .match(IRB.CreateSelect(IRB.CreateICmpUGT(L, R), L, R)));
+  EXPECT_FALSE(m_c_PtrUMax(m_Value(), m_Value())
+                   .match(IRB.CreateSelect(IRB.CreateICmpSGT(L, R), L, R)));
+  EXPECT_FALSE(m_c_PtrUMax(m_Value(), m_Value())
+                   .match(IRB.CreateSelect(IRB.CreateICmpUGT(L, R), L, L)));
+
+  // Test no match on integers, which use the intrinsics.
+  Value *IntL = IRB.getInt32(1);
+  Value *IntR = IRB.getInt32(2);
+  EXPECT_FALSE(
+      m_c_PtrUMax(m_Value(), m_Value())
+          .match(IRB.CreateSelect(IRB.CreateICmpUGT(IntL, IntR), IntL, IntR)));
+}
+
 TEST_F(PatternMatchTest, IntrinsicMatcher) {
   Value *Name = IRB.CreateAlloca(IRB.getInt8Ty());
   Value *Hash = IRB.getInt64(0);

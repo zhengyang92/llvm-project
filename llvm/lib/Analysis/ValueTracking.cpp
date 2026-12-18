@@ -8355,17 +8355,8 @@ static bool isTruePredicate(CmpInst::Predicate Pred, const Value *LHS,
       return true;
 
     // LHS u<= umax(LHS, V) for any V
-    if (match(RHS, m_c_UMax(m_Specific(LHS), m_Value())))
-      return true;
-
-    // LHS u<= umax(LHS, V) for any V, with umax written as a select. There is
-    // no umax intrinsic for pointers.
-    const Value *Cond, *A, *B;
-    CmpPredicate MaxPred;
-    if (match(RHS, m_Select(m_Value(Cond), m_Value(A), m_Value(B))) &&
-        (LHS == A || LHS == B) &&
-        match(Cond, m_c_ICmp(MaxPred, m_Specific(A), m_Specific(B))) &&
-        (MaxPred == ICmpInst::ICMP_UGT || MaxPred == ICmpInst::ICMP_UGE))
+    if (match(RHS, m_c_UMax(m_Specific(LHS), m_Value())) ||
+        match(RHS, m_c_PtrUMax(m_Specific(LHS), m_Value())))
       return true;
 
     // RHS >> V u<= RHS for any V
@@ -8382,7 +8373,8 @@ static bool isTruePredicate(CmpInst::Predicate Pred, const Value *LHS,
       return true;
 
     // umin(RHS, V) u<= RHS for any V
-    if (match(LHS, m_c_UMin(m_Specific(RHS), m_Value())))
+    if (match(LHS, m_c_UMin(m_Specific(RHS), m_Value())) ||
+        match(LHS, m_c_PtrUMin(m_Specific(RHS), m_Value())))
       return true;
 
     // Match A to (X +_{nuw} CA) and B to (X +_{nuw} CB)
@@ -8480,13 +8472,6 @@ isImpliedCondICmps(CmpPredicate LPred, const Value *L0, const Value *L1,
   if (!LHSIsTrue)
     LPred = ICmpInst::getInverseCmpPredicate(LPred);
 
-  // L0 != 0 implies R0 != 0, if L0 u<= R0. Check this before the zeros are
-  // normalized to L0/R0 as the common operand.
-  if (LPred == ICmpInst::ICMP_NE && match(L1, m_Zero()) &&
-      ICmpInst::isEquality(RPred) && match(R1, m_Zero()) &&
-      isTruePredicate(ICmpInst::ICMP_ULE, L0, R0))
-    return RPred == ICmpInst::ICMP_NE;
-
   // We can have non-canonical operands, so try to normalize any common operand
   // to L0/R0.
   if (L0 == R1) {
@@ -8577,6 +8562,11 @@ isImpliedCondICmps(CmpPredicate LPred, const Value *L0, const Value *L1,
       (RPred == ICmpInst::ICMP_ULT || RPred == ICmpInst::ICMP_UGE) &&
       match(L0, m_c_Add(m_Specific(L1), m_Specific(R1))))
     return CmpPredicate::getMatching(LPred, RPred).has_value();
+
+  // L0 = R0 = 0, L0 != L1 implies R0 != R1 if L1 <=u R1
+  if (L0 == R0 && LPred == ICmpInst::ICMP_NE && ICmpInst::isEquality(RPred) &&
+      match(L0, m_Zero()) && isTruePredicate(ICmpInst::ICMP_ULE, L1, R1))
+    return RPred == ICmpInst::ICMP_NE;
 
   if (auto P = CmpPredicate::getMatching(LPred, RPred))
     return isImpliedCondOperands(*P, L0, L1, R0, R1);

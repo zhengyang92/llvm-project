@@ -3140,6 +3140,46 @@ inline auto m_c_MaxOrMin(const LHS &L, const RHS &R) {
                      m_c_UMin(L, R));
 }
 
+/// Matches the max or min of two pointers with LHS and RHS in either order.
+/// The intrinsics do not take pointers, so this is "(x pred y) ? x : y", where
+/// \p StrictPred is the strict form of pred.
+template <typename LHS_t, typename RHS_t, ICmpInst::Predicate StrictPred>
+struct PtrMaxMin_match {
+  LHS_t L;
+  RHS_t R;
+
+  PtrMaxMin_match(const LHS_t &LHS, const RHS_t &RHS) : L(LHS), R(RHS) {}
+
+  template <typename OpTy> bool match(OpTy *V) const {
+    auto *SI = dyn_cast<SelectInst>(V);
+    if (!SI || !SI->getType()->isPtrOrPtrVectorTy())
+      return false;
+    // Check that it is the values returned by the select that are being
+    // compared.
+    auto *TrueVal = SI->getTrueValue();
+    auto *FalseVal = SI->getFalseValue();
+    CmpPredicate Pred;
+    if (!m_c_ICmp(Pred, m_Specific(TrueVal), m_Specific(FalseVal))
+             .match(SI->getCondition()) ||
+        ICmpInst::getStrictPredicate(Pred) != StrictPred)
+      return false;
+    return (L.match(TrueVal) && R.match(FalseVal)) ||
+           (L.match(FalseVal) && R.match(TrueVal));
+  }
+};
+
+/// Matches the unsigned max of two pointers with LHS and RHS in either order.
+template <typename LHS, typename RHS>
+inline auto m_c_PtrUMax(const LHS &L, const RHS &R) {
+  return PtrMaxMin_match<LHS, RHS, ICmpInst::ICMP_UGT>(L, R);
+}
+
+/// Matches the unsigned min of two pointers with LHS and RHS in either order.
+template <typename LHS, typename RHS>
+inline auto m_c_PtrUMin(const LHS &L, const RHS &R) {
+  return PtrMaxMin_match<LHS, RHS, ICmpInst::ICMP_ULT>(L, R);
+}
+
 /// Matches FAdd with LHS and RHS in either order.
 template <typename LHS, typename RHS>
 inline BinaryOp_match<LHS, RHS, Instruction::FAdd, true>

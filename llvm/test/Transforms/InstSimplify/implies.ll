@@ -733,6 +733,19 @@ define i1 @ugt_implies_ptr_umax_ugt(ptr %x, ptr %y, ptr %z) {
   ret i1 %res
 }
 
+; X u< Z ==> (X u< Y ? X : Y) u< Z
+define i1 @ult_implies_ptr_umin_ult(ptr %x, ptr %y, ptr %z) {
+; CHECK-LABEL: @ult_implies_ptr_umin_ult(
+; CHECK-NEXT:    ret i1 true
+;
+  %c = icmp ult ptr %x, %y
+  %min = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ult ptr %x, %z
+  %cmp2 = icmp ult ptr %min, %z
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
 ; The minimum of X and Y can be null when X is not
 define i1 @ne_null_implies_ptr_umin_ne_null_neg(ptr %x, ptr %y) {
 ; CHECK-LABEL: @ne_null_implies_ptr_umin_ne_null_neg(
