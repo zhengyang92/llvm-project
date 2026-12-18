@@ -379,8 +379,7 @@ define i1 @umax_null_select_multiuse(ptr %x, ptr %y) {
 ; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
 ; CHECK-NEXT:    [[HI:%.*]] = select i1 [[XNULL]], ptr null, ptr [[MAX]]
 ; CHECK-NEXT:    call void @use_ptr(ptr [[HI]])
-; CHECK-NEXT:    [[HINULL:%.*]] = icmp eq ptr [[HI]], null
-; CHECK-NEXT:    ret i1 [[HINULL]]
+; CHECK-NEXT:    ret i1 [[XNULL]]
 ;
   %xnull = icmp eq ptr %x, null
   %cmp = icmp ugt ptr %x, %y
@@ -397,9 +396,7 @@ define i1 @umax_null_or_multiuse(ptr %x, ptr %y) {
 ; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
 ; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
 ; CHECK-NEXT:    call void @use_ptr(ptr [[MAX]])
-; CHECK-NEXT:    [[MAXNULL:%.*]] = icmp eq ptr [[MAX]], null
-; CHECK-NEXT:    [[R:%.*]] = or i1 [[XNULL]], [[MAXNULL]]
-; CHECK-NEXT:    ret i1 [[R]]
+; CHECK-NEXT:    ret i1 [[XNULL]]
 ;
   %xnull = icmp eq ptr %x, null
   %cmp = icmp ugt ptr %x, %y
@@ -416,9 +413,7 @@ define i1 @umax_nonnull_and_multiuse(ptr %x, ptr %y) {
 ; CHECK-NEXT:    [[CMP:%.*]] = icmp ult ptr [[X:%.*]], [[Y]]
 ; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[Y]], ptr [[X]]
 ; CHECK-NEXT:    call void @use_ptr(ptr [[MAX]])
-; CHECK-NEXT:    [[MAXNONNULL:%.*]] = icmp ne ptr [[MAX]], null
-; CHECK-NEXT:    [[R:%.*]] = and i1 [[YNONNULL]], [[MAXNONNULL]]
-; CHECK-NEXT:    ret i1 [[R]]
+; CHECK-NEXT:    ret i1 [[YNONNULL]]
 ;
   %ynonnull = icmp ne ptr %y, null
   %cmp = icmp ult ptr %x, %y

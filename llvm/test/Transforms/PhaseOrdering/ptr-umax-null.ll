@@ -41,15 +41,13 @@ define void @umax_null_multiuse(ptr %x, ptr %y) {
 ; CHECK-LABEL: @umax_null_multiuse(
 ; CHECK-NEXT:  entry:
 ; CHECK-NEXT:    [[XNULL:%.*]] = icmp eq ptr [[X:%.*]], null
-; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
-; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
-; CHECK-NEXT:    [[HINULL1:%.*]] = icmp eq ptr [[MAX]], null
-; CHECK-NEXT:    [[HINULL:%.*]] = select i1 [[XNULL]], i1 true, i1 [[HINULL1]]
-; CHECK-NEXT:    br i1 [[HINULL]], label [[ELSE:%.*]], label [[THEN:%.*]]
+; CHECK-NEXT:    br i1 [[XNULL]], label [[ELSE:%.*]], label [[THEN:%.*]]
 ; CHECK:       common.ret:
 ; CHECK-NEXT:    ret void
 ; CHECK:       then:
-; CHECK-NEXT:    tail call void @use(ptr nonnull [[MAX]])
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    tail call void @use(ptr [[MAX]])
 ; CHECK-NEXT:    br label [[COMMON_RET:%.*]]
 ; CHECK:       else:
 ; CHECK-NEXT:    tail call void @other()

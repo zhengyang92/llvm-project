@@ -8358,6 +8358,16 @@ static bool isTruePredicate(CmpInst::Predicate Pred, const Value *LHS,
     if (match(RHS, m_c_UMax(m_Specific(LHS), m_Value())))
       return true;
 
+    // LHS u<= umax(LHS, V) for any V, with umax written as a select. There is
+    // no umax intrinsic for pointers.
+    const Value *Cond, *A, *B;
+    CmpPredicate MaxPred;
+    if (match(RHS, m_Select(m_Value(Cond), m_Value(A), m_Value(B))) &&
+        (LHS == A || LHS == B) &&
+        match(Cond, m_c_ICmp(MaxPred, m_Specific(A), m_Specific(B))) &&
+        (MaxPred == ICmpInst::ICMP_UGT || MaxPred == ICmpInst::ICMP_UGE))
+      return true;
+
     // RHS >> V u<= RHS for any V
     if (match(LHS, m_LShr(m_Specific(RHS), m_Value())))
       return true;
@@ -8469,6 +8479,13 @@ isImpliedCondICmps(CmpPredicate LPred, const Value *L0, const Value *L1,
   // case, invert the predicate to make it so.
   if (!LHSIsTrue)
     LPred = ICmpInst::getInverseCmpPredicate(LPred);
+
+  // L0 != 0 implies R0 != 0, if L0 u<= R0. Check this before the zeros are
+  // normalized to L0/R0 as the common operand.
+  if (LPred == ICmpInst::ICMP_NE && match(L1, m_Zero()) &&
+      ICmpInst::isEquality(RPred) && match(R1, m_Zero()) &&
+      isTruePredicate(ICmpInst::ICMP_ULE, L0, R0))
+    return RPred == ICmpInst::ICMP_NE;
 
   // We can have non-canonical operands, so try to normalize any common operand
   // to L0/R0.

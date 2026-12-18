@@ -601,11 +601,7 @@ define i1 @same_ops_with_constant_wrong_sign(i8 %x) {
 ; X != 0 ==> (X | Y) != 0
 define i1 @ne_zero_implies_or_ne_zero(i32 %x, i32 %y) {
 ; CHECK-LABEL: @ne_zero_implies_or_ne_zero(
-; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[OR]], 0
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 true
 ;
   %or = or i32 %x, %y
   %cmp1 = icmp ne i32 %x, 0
@@ -617,11 +613,7 @@ define i1 @ne_zero_implies_or_ne_zero(i32 %x, i32 %y) {
 ; X != 0 ==> X +_{nuw} Y != 0
 define i1 @ne_zero_implies_add_nuw_ne_zero(i32 %x, i32 %y) {
 ; CHECK-LABEL: @ne_zero_implies_add_nuw_ne_zero(
-; CHECK-NEXT:    [[ADD:%.*]] = add nuw i32 [[Y:%.*]], [[X:%.*]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[ADD]], 0
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 true
 ;
   %add = add nuw i32 %y, %x
   %cmp1 = icmp ne i32 %x, 0
@@ -633,11 +625,7 @@ define i1 @ne_zero_implies_add_nuw_ne_zero(i32 %x, i32 %y) {
 ; X != 0 ==> umax(X, Y) != 0
 define <2 x i1> @ne_zero_implies_umax_ne_zero_vec(<2 x i32> %x, <2 x i32> %y) {
 ; CHECK-LABEL: @ne_zero_implies_umax_ne_zero_vec(
-; CHECK-NEXT:    [[MAX:%.*]] = call <2 x i32> @llvm.umax.v2i32(<2 x i32> [[X:%.*]], <2 x i32> [[Y:%.*]])
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne <2 x i32> [[X]], zeroinitializer
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne <2 x i32> [[MAX]], zeroinitializer
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule <2 x i1> [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret <2 x i1> [[RES]]
+; CHECK-NEXT:    ret <2 x i1> splat (i1 true)
 ;
   %max = call <2 x i32> @llvm.umax.v2i32(<2 x i32> %x, <2 x i32> %y)
   %cmp1 = icmp ne <2 x i32> %x, zeroinitializer
@@ -649,11 +637,7 @@ define <2 x i1> @ne_zero_implies_umax_ne_zero_vec(<2 x i32> %x, <2 x i32> %y) {
 ; X != 0 ==> (X | Y) == 0 is false
 define i1 @ne_zero_implies_or_eq_zero_false(i32 %x, i32 %y) {
 ; CHECK-LABEL: @ne_zero_implies_or_eq_zero_false(
-; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp eq i32 [[OR]], 0
-; CHECK-NEXT:    [[RES:%.*]] = and i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 false
 ;
   %or = or i32 %x, %y
   %cmp1 = icmp ne i32 %x, 0
@@ -713,12 +697,7 @@ define i1 @ne_zero_implies_or_ne_one_neg(i32 %x, i32 %y) {
 ; X != null ==> (X u> Y ? X : Y) != null
 define i1 @ne_null_implies_ptr_umax_ne_null(ptr %x, ptr %y) {
 ; CHECK-LABEL: @ne_null_implies_ptr_umax_ne_null(
-; CHECK-NEXT:    [[C:%.*]] = icmp ugt ptr [[X:%.*]], [[Y:%.*]]
-; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[X]], null
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MAX]], null
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 true
 ;
   %c = icmp ugt ptr %x, %y
   %max = select i1 %c, ptr %x, ptr %y
@@ -731,12 +710,7 @@ define i1 @ne_null_implies_ptr_umax_ne_null(ptr %x, ptr %y) {
 ; Y != null ==> (Y u<= X ? X : Y) != null
 define i1 @ne_null_implies_ptr_umax_ne_null_commuted(ptr %x, ptr %y) {
 ; CHECK-LABEL: @ne_null_implies_ptr_umax_ne_null_commuted(
-; CHECK-NEXT:    [[C:%.*]] = icmp ule ptr [[Y:%.*]], [[X:%.*]]
-; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[Y]], null
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MAX]], null
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 true
 ;
   %c = icmp ule ptr %y, %x
   %max = select i1 %c, ptr %x, ptr %y
@@ -749,12 +723,7 @@ define i1 @ne_null_implies_ptr_umax_ne_null_commuted(ptr %x, ptr %y) {
 ; X u> Z ==> (X u> Y ? X : Y) u> Z
 define i1 @ugt_implies_ptr_umax_ugt(ptr %x, ptr %y, ptr %z) {
 ; CHECK-LABEL: @ugt_implies_ptr_umax_ugt(
-; CHECK-NEXT:    [[C:%.*]] = icmp ugt ptr [[X:%.*]], [[Y:%.*]]
-; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
-; CHECK-NEXT:    [[CMP1:%.*]] = icmp ugt ptr [[X]], [[Z:%.*]]
-; CHECK-NEXT:    [[CMP2:%.*]] = icmp ugt ptr [[MAX]], [[Z]]
-; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
-; CHECK-NEXT:    ret i1 [[RES]]
+; CHECK-NEXT:    ret i1 true
 ;
   %c = icmp ugt ptr %x, %y
   %max = select i1 %c, ptr %x, ptr %y
