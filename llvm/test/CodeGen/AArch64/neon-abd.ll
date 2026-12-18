@@ -848,9 +848,7 @@ define <4 x i64> @uabd_v4i64_pr233087(<4 x i64> %a, <4 x i64> %b) {
 define <16 x i8> @usubsat_v16i8(<16 x i8> %a, <16 x i8> %b) {
 ; CHECK-LABEL: usubsat_v16i8:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
-; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
-; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    uabd v0.16b, v1.16b, v0.16b
 ; CHECK-NEXT:    ret
   %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
   %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
@@ -861,9 +859,7 @@ define <16 x i8> @usubsat_v16i8(<16 x i8> %a, <16 x i8> %b) {
 define <8 x i16> @usubsat_v8i16(<8 x i16> %a, <8 x i16> %b) {
 ; CHECK-LABEL: usubsat_v8i16:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    uqsub v2.8h, v0.8h, v1.8h
-; CHECK-NEXT:    uqsub v0.8h, v1.8h, v0.8h
-; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    uabd v0.8h, v1.8h, v0.8h
 ; CHECK-NEXT:    ret
   %p = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %a, <8 x i16> %b)
   %q = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %b, <8 x i16> %a)
@@ -874,9 +870,7 @@ define <8 x i16> @usubsat_v8i16(<8 x i16> %a, <8 x i16> %b) {
 define <4 x i32> @usubsat_v4i32(<4 x i32> %a, <4 x i32> %b) {
 ; CHECK-LABEL: usubsat_v4i32:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    uqsub v2.4s, v0.4s, v1.4s
-; CHECK-NEXT:    uqsub v0.4s, v1.4s, v0.4s
-; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    uabd v0.4s, v1.4s, v0.4s
 ; CHECK-NEXT:    ret
   %p = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %a, <4 x i32> %b)
   %q = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %b, <4 x i32> %a)
@@ -900,9 +894,7 @@ define <2 x i64> @usubsat_v2i64(<2 x i64> %a, <2 x i64> %b) {
 define <16 x i8> @usubsat_v16i8_com1(<16 x i8> %a, <16 x i8> %b) {
 ; CHECK-LABEL: usubsat_v16i8_com1:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
-; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
-; CHECK-NEXT:    orr v0.16b, v0.16b, v2.16b
+; CHECK-NEXT:    uabd v0.16b, v0.16b, v1.16b
 ; CHECK-NEXT:    ret
   %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
   %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
@@ -914,9 +906,7 @@ define <16 x i8> @usubsat_v16i8_com1(<16 x i8> %a, <16 x i8> %b) {
 define <16 x i8> @uqsub_v16i8(<16 x i8> %a, <16 x i8> %b) {
 ; CHECK-LABEL: uqsub_v16i8:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
-; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
-; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    uabd v0.16b, v1.16b, v0.16b
 ; CHECK-NEXT:    ret
   %p = tail call <16 x i8> @llvm.aarch64.neon.uqsub.v16i8(<16 x i8> %a, <16 x i8> %b)
   %q = tail call <16 x i8> @llvm.aarch64.neon.uqsub.v16i8(<16 x i8> %b, <16 x i8> %a)

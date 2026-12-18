@@ -9305,6 +9305,14 @@ SDValue DAGCombiner::visitOR(SDNode *N) {
   if (SDValue Combined = visitORCommutative(DAG, N1, N0, N))
     return Combined;
 
+  // fold (or (usubsat y, x), (usubsat x, y)) -> (abdu x, y)
+  SDValue X, Y;
+  if (hasOperation(ISD::ABDU, VT) &&
+      sd_match(N0, m_OneUse(m_BinOp(ISD::USUBSAT, m_Value(Y), m_Value(X)))) &&
+      sd_match(N1,
+               m_OneUse(m_BinOp(ISD::USUBSAT, m_Specific(X), m_Specific(Y)))))
+    return DAG.getNode(ISD::ABDU, DL, VT, X, Y);
+
   // Simplify: (or (op x...), (op y...))  -> (op (or x, y))
   if (N0.getOpcode() == N1.getOpcode())
     if (SDValue V = hoistLogicOpWithSameOpcodeHands(N))

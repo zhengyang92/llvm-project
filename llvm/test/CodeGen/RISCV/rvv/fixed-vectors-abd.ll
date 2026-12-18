@@ -972,17 +972,15 @@ define <16 x i8> @usubsat_v16i8(<16 x i8> %a, <16 x i8> %b) {
 ; CHECK-LABEL: usubsat_v16i8:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 16, e8, m1, ta, ma
-; CHECK-NEXT:    vssubu.vv v10, v8, v9
-; CHECK-NEXT:    vssubu.vv v8, v9, v8
-; CHECK-NEXT:    vor.vv v8, v10, v8
+; CHECK-NEXT:    vminu.vv v10, v9, v8
+; CHECK-NEXT:    vmaxu.vv v8, v9, v8
+; CHECK-NEXT:    vsub.vv v8, v8, v10
 ; CHECK-NEXT:    ret
 ;
 ; ZVABD-LABEL: usubsat_v16i8:
 ; ZVABD:       # %bb.0:
 ; ZVABD-NEXT:    vsetivli zero, 16, e8, m1, ta, ma
-; ZVABD-NEXT:    vssubu.vv v10, v8, v9
-; ZVABD-NEXT:    vssubu.vv v8, v9, v8
-; ZVABD-NEXT:    vor.vv v8, v10, v8
+; ZVABD-NEXT:    vabdu.vv v8, v9, v8
 ; ZVABD-NEXT:    ret
   %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
   %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
@@ -994,17 +992,15 @@ define <8 x i16> @usubsat_v8i16(<8 x i16> %a, <8 x i16> %b) {
 ; CHECK-LABEL: usubsat_v8i16:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 8, e16, m1, ta, ma
-; CHECK-NEXT:    vssubu.vv v10, v8, v9
-; CHECK-NEXT:    vssubu.vv v8, v9, v8
-; CHECK-NEXT:    vor.vv v8, v10, v8
+; CHECK-NEXT:    vminu.vv v10, v9, v8
+; CHECK-NEXT:    vmaxu.vv v8, v9, v8
+; CHECK-NEXT:    vsub.vv v8, v8, v10
 ; CHECK-NEXT:    ret
 ;
 ; ZVABD-LABEL: usubsat_v8i16:
 ; ZVABD:       # %bb.0:
 ; ZVABD-NEXT:    vsetivli zero, 8, e16, m1, ta, ma
-; ZVABD-NEXT:    vssubu.vv v10, v8, v9
-; ZVABD-NEXT:    vssubu.vv v8, v9, v8
-; ZVABD-NEXT:    vor.vv v8, v10, v8
+; ZVABD-NEXT:    vabdu.vv v8, v9, v8
 ; ZVABD-NEXT:    ret
   %p = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %a, <8 x i16> %b)
   %q = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %b, <8 x i16> %a)
@@ -1016,17 +1012,15 @@ define <4 x i32> @usubsat_v4i32(<4 x i32> %a, <4 x i32> %b) {
 ; CHECK-LABEL: usubsat_v4i32:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; CHECK-NEXT:    vssubu.vv v10, v8, v9
-; CHECK-NEXT:    vssubu.vv v8, v9, v8
-; CHECK-NEXT:    vor.vv v8, v10, v8
+; CHECK-NEXT:    vminu.vv v10, v9, v8
+; CHECK-NEXT:    vmaxu.vv v8, v9, v8
+; CHECK-NEXT:    vsub.vv v8, v8, v10
 ; CHECK-NEXT:    ret
 ;
 ; ZVABD-LABEL: usubsat_v4i32:
 ; ZVABD:       # %bb.0:
 ; ZVABD-NEXT:    vsetivli zero, 4, e32, m1, ta, ma
-; ZVABD-NEXT:    vssubu.vv v10, v8, v9
-; ZVABD-NEXT:    vssubu.vv v8, v9, v8
-; ZVABD-NEXT:    vor.vv v8, v10, v8
+; ZVABD-NEXT:    vabdu.vv v8, v9, v8
 ; ZVABD-NEXT:    ret
   %p = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %a, <4 x i32> %b)
   %q = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %b, <4 x i32> %a)
@@ -1038,17 +1032,15 @@ define <2 x i64> @usubsat_v2i64(<2 x i64> %a, <2 x i64> %b) {
 ; CHECK-LABEL: usubsat_v2i64:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    vsetivli zero, 2, e64, m1, ta, ma
-; CHECK-NEXT:    vssubu.vv v10, v8, v9
-; CHECK-NEXT:    vssubu.vv v8, v9, v8
-; CHECK-NEXT:    vor.vv v8, v10, v8
+; CHECK-NEXT:    vminu.vv v10, v9, v8
+; CHECK-NEXT:    vmaxu.vv v8, v9, v8
+; CHECK-NEXT:    vsub.vv v8, v8, v10
 ; CHECK-NEXT:    ret
 ;
 ; ZVABD-LABEL: usubsat_v2i64:
 ; ZVABD:       # %bb.0:
 ; ZVABD-NEXT:    vsetivli zero, 2, e64, m1, ta, ma
-; ZVABD-NEXT:    vssubu.vv v10, v8, v9
-; ZVABD-NEXT:    vssubu.vv v8, v9, v8
-; ZVABD-NEXT:    vor.vv v8, v10, v8
+; ZVABD-NEXT:    vabdu.vv v8, v9, v8
 ; ZVABD-NEXT:    ret
   %p = tail call <2 x i64> @llvm.usub.sat.v2i64(<2 x i64> %a, <2 x i64> %b)
   %q = tail call <2 x i64> @llvm.usub.sat.v2i64(<2 x i64> %b, <2 x i64> %a)

@@ -956,33 +956,22 @@ define i128 @abd_select_i128(i128 %a, i128 %b) nounwind {
 define i8 @abd_subsat_i8(i8 %a, i8 %b) nounwind {
 ; X86-LABEL: abd_subsat_i8:
 ; X86:       # %bb.0:
-; X86-NEXT:    pushl %esi
 ; X86-NEXT:    movzbl {{[0-9]+}}(%esp), %eax
-; X86-NEXT:    movzbl {{[0-9]+}}(%esp), %ecx
-; X86-NEXT:    xorl %edx, %edx
-; X86-NEXT:    movb %cl, %ah
-; X86-NEXT:    subb %al, %ah
-; X86-NEXT:    movzbl %ah, %esi
-; X86-NEXT:    cmovbl %edx, %esi
+; X86-NEXT:    xorl %ecx, %ecx
+; X86-NEXT:    subb {{[0-9]+}}(%esp), %al
+; X86-NEXT:    sbbl %ecx, %ecx
+; X86-NEXT:    xorb %cl, %al
 ; X86-NEXT:    subb %cl, %al
-; X86-NEXT:    movzbl %al, %eax
-; X86-NEXT:    cmovbl %edx, %eax
-; X86-NEXT:    orl %esi, %eax
-; X86-NEXT:    # kill: def $al killed $al killed $eax
-; X86-NEXT:    popl %esi
 ; X86-NEXT:    retl
 ;
 ; X64-LABEL: abd_subsat_i8:
 ; X64:       # %bb.0:
+; X64-NEXT:    movl %esi, %eax
 ; X64-NEXT:    xorl %ecx, %ecx
-; X64-NEXT:    movl %edi, %eax
-; X64-NEXT:    subb %sil, %al
-; X64-NEXT:    movzbl %al, %edx
-; X64-NEXT:    cmovbl %ecx, %edx
-; X64-NEXT:    subb %dil, %sil
-; X64-NEXT:    movzbl %sil, %eax
-; X64-NEXT:    cmovbl %ecx, %eax
-; X64-NEXT:    orl %edx, %eax
+; X64-NEXT:    subb %dil, %al
+; X64-NEXT:    sbbl %ecx, %ecx
+; X64-NEXT:    xorb %cl, %al
+; X64-NEXT:    subb %cl, %al
 ; X64-NEXT:    # kill: def $al killed $al killed $eax
 ; X64-NEXT:    retq
   %ab = call i8 @llvm.usub.sat.i8(i8 %a, i8 %b)
@@ -994,29 +983,23 @@ define i8 @abd_subsat_i8(i8 %a, i8 %b) nounwind {
 define i16 @abd_subsat_i16(i16 %a, i16 %b) nounwind {
 ; X86-LABEL: abd_subsat_i16:
 ; X86:       # %bb.0:
-; X86-NEXT:    pushl %esi
 ; X86-NEXT:    movzwl {{[0-9]+}}(%esp), %eax
-; X86-NEXT:    movzwl {{[0-9]+}}(%esp), %ecx
-; X86-NEXT:    xorl %edx, %edx
-; X86-NEXT:    movl %ecx, %esi
-; X86-NEXT:    subw %ax, %si
-; X86-NEXT:    cmovbl %edx, %esi
-; X86-NEXT:    subw %cx, %ax
-; X86-NEXT:    cmovbl %edx, %eax
-; X86-NEXT:    orl %esi, %eax
+; X86-NEXT:    xorl %ecx, %ecx
+; X86-NEXT:    subw {{[0-9]+}}(%esp), %ax
+; X86-NEXT:    sbbl %ecx, %ecx
+; X86-NEXT:    xorl %ecx, %eax
+; X86-NEXT:    subl %ecx, %eax
 ; X86-NEXT:    # kill: def $ax killed $ax killed $eax
-; X86-NEXT:    popl %esi
 ; X86-NEXT:    retl
 ;
 ; X64-LABEL: abd_subsat_i16:
 ; X64:       # %bb.0:
-; X64-NEXT:    xorl %eax, %eax
-; X64-NEXT:    movl %edi, %ecx
-; X64-NEXT:    subw %si, %cx
-; X64-NEXT:    cmovbl %eax, %ecx
-; X64-NEXT:    subw %di, %si
-; X64-NEXT:    cmovael %esi, %eax
-; X64-NEXT:    orl %ecx, %eax
+; X64-NEXT:    movl %esi, %eax
+; X64-NEXT:    xorl %ecx, %ecx
+; X64-NEXT:    subw %di, %ax
+; X64-NEXT:    sbbl %ecx, %ecx
+; X64-NEXT:    xorl %ecx, %eax
+; X64-NEXT:    subl %ecx, %eax
 ; X64-NEXT:    # kill: def $ax killed $ax killed $eax
 ; X64-NEXT:    retq
   %ab = call i16 @llvm.usub.sat.i16(i16 %a, i16 %b)
@@ -1028,28 +1011,20 @@ define i16 @abd_subsat_i16(i16 %a, i16 %b) nounwind {
 define i32 @abd_subsat_i32(i32 %a, i32 %b) nounwind {
 ; X86-LABEL: abd_subsat_i32:
 ; X86:       # %bb.0:
-; X86-NEXT:    pushl %esi
 ; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
 ; X86-NEXT:    movl {{[0-9]+}}(%esp), %ecx
-; X86-NEXT:    xorl %edx, %edx
-; X86-NEXT:    movl %ecx, %esi
-; X86-NEXT:    subl %eax, %esi
-; X86-NEXT:    cmovbl %edx, %esi
+; X86-NEXT:    movl %ecx, %edx
+; X86-NEXT:    subl %eax, %edx
 ; X86-NEXT:    subl %ecx, %eax
 ; X86-NEXT:    cmovbl %edx, %eax
-; X86-NEXT:    orl %esi, %eax
-; X86-NEXT:    popl %esi
 ; X86-NEXT:    retl
 ;
 ; X64-LABEL: abd_subsat_i32:
 ; X64:       # %bb.0:
-; X64-NEXT:    xorl %eax, %eax
-; X64-NEXT:    movl %edi, %ecx
-; X64-NEXT:    subl %esi, %ecx
-; X64-NEXT:    cmovbl %eax, %ecx
-; X64-NEXT:    subl %edi, %esi
-; X64-NEXT:    cmovael %esi, %eax
-; X64-NEXT:    orl %ecx, %eax
+; X64-NEXT:    movl %esi, %eax
+; X64-NEXT:    subl %edi, %eax
+; X64-NEXT:    subl %esi, %edi
+; X64-NEXT:    cmovael %edi, %eax
 ; X64-NEXT:    retq
   %ab = call i32 @llvm.usub.sat.i32(i32 %a, i32 %b)
   %ba = call i32 @llvm.usub.sat.i32(i32 %b, i32 %a)
@@ -1089,13 +1064,10 @@ define i64 @abd_subsat_i64(i64 %a, i64 %b) nounwind {
 ;
 ; X64-LABEL: abd_subsat_i64:
 ; X64:       # %bb.0:
-; X64-NEXT:    xorl %eax, %eax
-; X64-NEXT:    movq %rdi, %rcx
-; X64-NEXT:    subq %rsi, %rcx
-; X64-NEXT:    cmovbq %rax, %rcx
-; X64-NEXT:    subq %rdi, %rsi
-; X64-NEXT:    cmovaeq %rsi, %rax
-; X64-NEXT:    orq %rcx, %rax
+; X64-NEXT:    movq %rsi, %rax
+; X64-NEXT:    subq %rdi, %rax
+; X64-NEXT:    subq %rsi, %rdi
+; X64-NEXT:    cmovaeq %rdi, %rax
 ; X64-NEXT:    retq
   %ab = call i64 @llvm.usub.sat.i64(i64 %a, i64 %b)
   %ba = call i64 @llvm.usub.sat.i64(i64 %b, i64 %a)
