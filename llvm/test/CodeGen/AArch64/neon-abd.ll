@@ -844,6 +844,116 @@ define <4 x i64> @uabd_v4i64_pr233087(<4 x i64> %a, <4 x i64> %b) {
   ret <4 x i64> %r
 }
 
+; or(usubsat(a,b),usubsat(b,a)) -> abdu(a,b)
+define <16 x i8> @usubsat_v16i8(<16 x i8> %a, <16 x i8> %b) {
+; CHECK-LABEL: usubsat_v16i8:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
+; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
+  %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
+  %or = or <16 x i8> %p, %q
+  ret <16 x i8> %or
+}
+
+define <8 x i16> @usubsat_v8i16(<8 x i16> %a, <8 x i16> %b) {
+; CHECK-LABEL: usubsat_v8i16:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.8h, v0.8h, v1.8h
+; CHECK-NEXT:    uqsub v0.8h, v1.8h, v0.8h
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %a, <8 x i16> %b)
+  %q = tail call <8 x i16> @llvm.usub.sat.v8i16(<8 x i16> %b, <8 x i16> %a)
+  %or = or <8 x i16> %p, %q
+  ret <8 x i16> %or
+}
+
+define <4 x i32> @usubsat_v4i32(<4 x i32> %a, <4 x i32> %b) {
+; CHECK-LABEL: usubsat_v4i32:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.4s, v0.4s, v1.4s
+; CHECK-NEXT:    uqsub v0.4s, v1.4s, v0.4s
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %a, <4 x i32> %b)
+  %q = tail call <4 x i32> @llvm.usub.sat.v4i32(<4 x i32> %b, <4 x i32> %a)
+  %or = or <4 x i32> %p, %q
+  ret <4 x i32> %or
+}
+
+define <2 x i64> @usubsat_v2i64(<2 x i64> %a, <2 x i64> %b) {
+; CHECK-LABEL: usubsat_v2i64:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.2d, v0.2d, v1.2d
+; CHECK-NEXT:    uqsub v0.2d, v1.2d, v0.2d
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <2 x i64> @llvm.usub.sat.v2i64(<2 x i64> %a, <2 x i64> %b)
+  %q = tail call <2 x i64> @llvm.usub.sat.v2i64(<2 x i64> %b, <2 x i64> %a)
+  %or = or <2 x i64> %p, %q
+  ret <2 x i64> %or
+}
+
+define <16 x i8> @usubsat_v16i8_com1(<16 x i8> %a, <16 x i8> %b) {
+; CHECK-LABEL: usubsat_v16i8_com1:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
+; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
+; CHECK-NEXT:    orr v0.16b, v0.16b, v2.16b
+; CHECK-NEXT:    ret
+  %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
+  %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
+  %or = or <16 x i8> %q, %p
+  ret <16 x i8> %or
+}
+
+; The same with the NEON saturating subtract intrinsic.
+define <16 x i8> @uqsub_v16i8(<16 x i8> %a, <16 x i8> %b) {
+; CHECK-LABEL: uqsub_v16i8:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
+; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <16 x i8> @llvm.aarch64.neon.uqsub.v16i8(<16 x i8> %a, <16 x i8> %b)
+  %q = tail call <16 x i8> @llvm.aarch64.neon.uqsub.v16i8(<16 x i8> %b, <16 x i8> %a)
+  %or = or <16 x i8> %p, %q
+  ret <16 x i8> %or
+}
+
+; Negative test: one usubsat has a second use.
+define <16 x i8> @usubsat_v16i8_multiuse(<16 x i8> %a, <16 x i8> %b, ptr %ptr) {
+; CHECK-LABEL: usubsat_v16i8_multiuse:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v2.16b, v0.16b, v1.16b
+; CHECK-NEXT:    uqsub v0.16b, v1.16b, v0.16b
+; CHECK-NEXT:    orr v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    str q2, [x0]
+; CHECK-NEXT:    ret
+  %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
+  %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %b, <16 x i8> %a)
+  store <16 x i8> %p, ptr %ptr
+  %or = or <16 x i8> %p, %q
+  ret <16 x i8> %or
+}
+
+; Negative test: the second usubsat does not subtract the same two values.
+define <16 x i8> @usubsat_v16i8_mismatch(<16 x i8> %a, <16 x i8> %b, <16 x i8> %c) {
+; CHECK-LABEL: usubsat_v16i8_mismatch:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    uqsub v1.16b, v0.16b, v1.16b
+; CHECK-NEXT:    uqsub v0.16b, v2.16b, v0.16b
+; CHECK-NEXT:    orr v0.16b, v1.16b, v0.16b
+; CHECK-NEXT:    ret
+  %p = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %a, <16 x i8> %b)
+  %q = tail call <16 x i8> @llvm.usub.sat.v16i8(<16 x i8> %c, <16 x i8> %a)
+  %or = or <16 x i8> %p, %q
+  ret <16 x i8> %or
+}
+
 declare <8 x i8> @llvm.abs.v8i8(<8 x i8>, i1)
 declare <16 x i8> @llvm.abs.v16i8(<16 x i8>, i1)
 
