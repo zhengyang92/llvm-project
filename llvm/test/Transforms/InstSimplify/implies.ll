@@ -598,4 +598,224 @@ define i1 @same_ops_with_constant_wrong_sign(i8 %x) {
   ret i1 %res
 }
 
+; X != 0 ==> (X | Y) != 0
+define i1 @ne_zero_implies_or_ne_zero(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_zero_implies_or_ne_zero(
+; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[OR]], 0
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %or = or i32 %x, %y
+  %cmp1 = icmp ne i32 %x, 0
+  %cmp2 = icmp ne i32 %or, 0
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X != 0 ==> X +_{nuw} Y != 0
+define i1 @ne_zero_implies_add_nuw_ne_zero(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_zero_implies_add_nuw_ne_zero(
+; CHECK-NEXT:    [[ADD:%.*]] = add nuw i32 [[Y:%.*]], [[X:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[ADD]], 0
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %add = add nuw i32 %y, %x
+  %cmp1 = icmp ne i32 %x, 0
+  %cmp2 = icmp ne i32 %add, 0
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X != 0 ==> umax(X, Y) != 0
+define <2 x i1> @ne_zero_implies_umax_ne_zero_vec(<2 x i32> %x, <2 x i32> %y) {
+; CHECK-LABEL: @ne_zero_implies_umax_ne_zero_vec(
+; CHECK-NEXT:    [[MAX:%.*]] = call <2 x i32> @llvm.umax.v2i32(<2 x i32> [[X:%.*]], <2 x i32> [[Y:%.*]])
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne <2 x i32> [[X]], zeroinitializer
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne <2 x i32> [[MAX]], zeroinitializer
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule <2 x i1> [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret <2 x i1> [[RES]]
+;
+  %max = call <2 x i32> @llvm.umax.v2i32(<2 x i32> %x, <2 x i32> %y)
+  %cmp1 = icmp ne <2 x i32> %x, zeroinitializer
+  %cmp2 = icmp ne <2 x i32> %max, zeroinitializer
+  %res = icmp ule <2 x i1> %cmp1, %cmp2
+  ret <2 x i1> %res
+}
+
+; X != 0 ==> (X | Y) == 0 is false
+define i1 @ne_zero_implies_or_eq_zero_false(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_zero_implies_or_eq_zero_false(
+; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp eq i32 [[OR]], 0
+; CHECK-NEXT:    [[RES:%.*]] = and i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %or = or i32 %x, %y
+  %cmp1 = icmp ne i32 %x, 0
+  %cmp2 = icmp eq i32 %or, 0
+  %res = and i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X & Y can be zero when X is not
+define i1 @ne_zero_implies_and_ne_zero_neg(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_zero_implies_and_ne_zero_neg(
+; CHECK-NEXT:    [[AND:%.*]] = and i32 [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[AND]], 0
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %and = and i32 %x, %y
+  %cmp1 = icmp ne i32 %x, 0
+  %cmp2 = icmp ne i32 %and, 0
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X != 1 does not rule out zero
+define i1 @ne_one_implies_or_ne_zero_neg(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_one_implies_or_ne_zero_neg(
+; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 1
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[OR]], 0
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %or = or i32 %x, %y
+  %cmp1 = icmp ne i32 %x, 1
+  %cmp2 = icmp ne i32 %or, 0
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X | Y can be one when X is not zero
+define i1 @ne_zero_implies_or_ne_one_neg(i32 %x, i32 %y) {
+; CHECK-LABEL: @ne_zero_implies_or_ne_one_neg(
+; CHECK-NEXT:    [[OR:%.*]] = or i32 [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne i32 [[X]], 0
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne i32 [[OR]], 1
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %or = or i32 %x, %y
+  %cmp1 = icmp ne i32 %x, 0
+  %cmp2 = icmp ne i32 %or, 1
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X != null ==> (X u> Y ? X : Y) != null
+define i1 @ne_null_implies_ptr_umax_ne_null(ptr %x, ptr %y) {
+; CHECK-LABEL: @ne_null_implies_ptr_umax_ne_null(
+; CHECK-NEXT:    [[C:%.*]] = icmp ugt ptr [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[X]], null
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MAX]], null
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp ugt ptr %x, %y
+  %max = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ne ptr %x, null
+  %cmp2 = icmp ne ptr %max, null
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; Y != null ==> (Y u<= X ? X : Y) != null
+define i1 @ne_null_implies_ptr_umax_ne_null_commuted(ptr %x, ptr %y) {
+; CHECK-LABEL: @ne_null_implies_ptr_umax_ne_null_commuted(
+; CHECK-NEXT:    [[C:%.*]] = icmp ule ptr [[Y:%.*]], [[X:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[Y]], null
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MAX]], null
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp ule ptr %y, %x
+  %max = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ne ptr %y, null
+  %cmp2 = icmp ne ptr %max, null
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; X u> Z ==> (X u> Y ? X : Y) u> Z
+define i1 @ugt_implies_ptr_umax_ugt(ptr %x, ptr %y, ptr %z) {
+; CHECK-LABEL: @ugt_implies_ptr_umax_ugt(
+; CHECK-NEXT:    [[C:%.*]] = icmp ugt ptr [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ugt ptr [[X]], [[Z:%.*]]
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ugt ptr [[MAX]], [[Z]]
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp ugt ptr %x, %y
+  %max = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ugt ptr %x, %z
+  %cmp2 = icmp ugt ptr %max, %z
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; The minimum of X and Y can be null when X is not
+define i1 @ne_null_implies_ptr_umin_ne_null_neg(ptr %x, ptr %y) {
+; CHECK-LABEL: @ne_null_implies_ptr_umin_ne_null_neg(
+; CHECK-NEXT:    [[C:%.*]] = icmp ult ptr [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[MIN:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[X]], null
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MIN]], null
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp ult ptr %x, %y
+  %min = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ne ptr %x, null
+  %cmp2 = icmp ne ptr %min, null
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; The signed maximum of X and Y can be null when X is not
+define i1 @ne_null_implies_ptr_smax_ne_null_neg(ptr %x, ptr %y) {
+; CHECK-LABEL: @ne_null_implies_ptr_smax_ne_null_neg(
+; CHECK-NEXT:    [[C:%.*]] = icmp sgt ptr [[X:%.*]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[X]], null
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[MAX]], null
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp sgt ptr %x, %y
+  %max = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ne ptr %x, null
+  %cmp2 = icmp ne ptr %max, null
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
+; The select has to return the values that are compared
+define i1 @ne_null_implies_ptr_select_ne_null_neg(ptr %x, ptr %y, ptr %z) {
+; CHECK-LABEL: @ne_null_implies_ptr_select_ne_null_neg(
+; CHECK-NEXT:    [[C:%.*]] = icmp ugt ptr [[X:%.*]], [[Z:%.*]]
+; CHECK-NEXT:    [[SEL:%.*]] = select i1 [[C]], ptr [[X]], ptr [[Y:%.*]]
+; CHECK-NEXT:    [[CMP1:%.*]] = icmp ne ptr [[X]], null
+; CHECK-NEXT:    [[CMP2:%.*]] = icmp ne ptr [[SEL]], null
+; CHECK-NEXT:    [[RES:%.*]] = icmp ule i1 [[CMP1]], [[CMP2]]
+; CHECK-NEXT:    ret i1 [[RES]]
+;
+  %c = icmp ugt ptr %x, %z
+  %sel = select i1 %c, ptr %x, ptr %y
+  %cmp1 = icmp ne ptr %x, null
+  %cmp2 = icmp ne ptr %sel, null
+  %res = icmp ule i1 %cmp1, %cmp2
+  ret i1 %res
+}
+
 declare void @llvm.assume(i1)

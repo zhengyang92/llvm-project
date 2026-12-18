@@ -3,6 +3,9 @@
 
 target datalayout = "e-p:64:64"
 
+declare void @use(ptr)
+declare void @other()
+
 ; Commoning the null comparisons exposed by the pointer umax decomposition
 ; allows (X == null) || ((X == null) && (Y == null)) to simplify to X == null.
 define i1 @umax_null_logical_or(ptr %x, ptr %y) {
@@ -30,4 +33,47 @@ define i1 @umax_null_logical_or_commuted(ptr %x, ptr %y) {
   %maxnull = icmp eq ptr %max, null
   %r = select i1 %xnull, i1 true, i1 %maxnull
   ret i1 %r
+}
+
+; The maximum is used again after the null check, as in libstdc++'s
+; basic_stringbuf::str().
+define void @umax_null_multiuse(ptr %x, ptr %y) {
+; CHECK-LABEL: @umax_null_multiuse(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    [[XNULL:%.*]] = icmp eq ptr [[X:%.*]], null
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[HINULL1:%.*]] = icmp eq ptr [[MAX]], null
+; CHECK-NEXT:    [[HINULL:%.*]] = select i1 [[XNULL]], i1 true, i1 [[HINULL1]]
+; CHECK-NEXT:    br i1 [[HINULL]], label [[ELSE:%.*]], label [[THEN:%.*]]
+; CHECK:       common.ret:
+; CHECK-NEXT:    ret void
+; CHECK:       then:
+; CHECK-NEXT:    tail call void @use(ptr nonnull [[MAX]])
+; CHECK-NEXT:    br label [[COMMON_RET:%.*]]
+; CHECK:       else:
+; CHECK-NEXT:    tail call void @other()
+; CHECK-NEXT:    br label [[COMMON_RET]]
+;
+entry:
+  %xnull = icmp eq ptr %x, null
+  br i1 %xnull, label %join, label %nonnull
+
+nonnull:
+  %cmp = icmp ugt ptr %x, %y
+  %max = select i1 %cmp, ptr %x, ptr %y
+  br label %join
+
+join:
+  %hi = phi ptr [ %max, %nonnull ], [ null, %entry ]
+  %hinull = icmp eq ptr %hi, null
+  br i1 %hinull, label %else, label %then
+
+then:
+  call void @use(ptr %hi)
+  ret void
+
+else:
+  call void @other()
+  ret void
 }

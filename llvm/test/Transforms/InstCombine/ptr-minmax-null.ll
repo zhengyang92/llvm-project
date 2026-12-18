@@ -370,3 +370,61 @@ define <2 x i1> @int_vec_zero_poison(<2 x i32> %x, <2 x i32> %y, <2 x i1> %c) {
   %r = icmp eq <2 x i32> %max, <i32 0, i32 poison>
   ret <2 x i1> %r
 }
+
+; X is tested before the maximum is, as in libstdc++'s basic_stringbuf::str().
+define i1 @umax_null_select_multiuse(ptr %x, ptr %y) {
+; CHECK-LABEL: @umax_null_select_multiuse(
+; CHECK-NEXT:    [[XNULL:%.*]] = icmp eq ptr [[X:%.*]], null
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    [[HI:%.*]] = select i1 [[XNULL]], ptr null, ptr [[MAX]]
+; CHECK-NEXT:    call void @use_ptr(ptr [[HI]])
+; CHECK-NEXT:    [[HINULL:%.*]] = icmp eq ptr [[HI]], null
+; CHECK-NEXT:    ret i1 [[HINULL]]
+;
+  %xnull = icmp eq ptr %x, null
+  %cmp = icmp ugt ptr %x, %y
+  %max = select i1 %cmp, ptr %x, ptr %y
+  %hi = select i1 %xnull, ptr null, ptr %max
+  call void @use_ptr(ptr %hi)
+  %hinull = icmp eq ptr %hi, null
+  ret i1 %hinull
+}
+
+define i1 @umax_null_or_multiuse(ptr %x, ptr %y) {
+; CHECK-LABEL: @umax_null_or_multiuse(
+; CHECK-NEXT:    [[XNULL:%.*]] = icmp eq ptr [[X:%.*]], null
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ugt ptr [[X]], [[Y:%.*]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[X]], ptr [[Y]]
+; CHECK-NEXT:    call void @use_ptr(ptr [[MAX]])
+; CHECK-NEXT:    [[MAXNULL:%.*]] = icmp eq ptr [[MAX]], null
+; CHECK-NEXT:    [[R:%.*]] = or i1 [[XNULL]], [[MAXNULL]]
+; CHECK-NEXT:    ret i1 [[R]]
+;
+  %xnull = icmp eq ptr %x, null
+  %cmp = icmp ugt ptr %x, %y
+  %max = select i1 %cmp, ptr %x, ptr %y
+  call void @use_ptr(ptr %max)
+  %maxnull = icmp eq ptr %max, null
+  %r = or i1 %xnull, %maxnull
+  ret i1 %r
+}
+
+define i1 @umax_nonnull_and_multiuse(ptr %x, ptr %y) {
+; CHECK-LABEL: @umax_nonnull_and_multiuse(
+; CHECK-NEXT:    [[YNONNULL:%.*]] = icmp ne ptr [[Y:%.*]], null
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ult ptr [[X:%.*]], [[Y]]
+; CHECK-NEXT:    [[MAX:%.*]] = select i1 [[CMP]], ptr [[Y]], ptr [[X]]
+; CHECK-NEXT:    call void @use_ptr(ptr [[MAX]])
+; CHECK-NEXT:    [[MAXNONNULL:%.*]] = icmp ne ptr [[MAX]], null
+; CHECK-NEXT:    [[R:%.*]] = and i1 [[YNONNULL]], [[MAXNONNULL]]
+; CHECK-NEXT:    ret i1 [[R]]
+;
+  %ynonnull = icmp ne ptr %y, null
+  %cmp = icmp ult ptr %x, %y
+  %max = select i1 %cmp, ptr %y, ptr %x
+  call void @use_ptr(ptr %max)
+  %maxnonnull = icmp ne ptr %max, null
+  %r = and i1 %ynonnull, %maxnonnull
+  ret i1 %r
+}
